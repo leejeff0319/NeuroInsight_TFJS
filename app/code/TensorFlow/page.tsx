@@ -1,31 +1,37 @@
 import Image from "next/image";
-import Link from "next/link";
-import { IoHomeSharp } from "react-icons/io5";
-import SyntaxHighlighter from "react-syntax-highlighter";
-import { docco } from "react-syntax-highlighter/dist/esm/styles/hljs";
+import { codeToHtml } from "shiki";
+import CallSite from "./CallSite";
+
+// Shiki-highlighted Python, rendered on the server.
+async function Code({ children }: { children: string }) {
+	const html = await codeToHtml(children, { lang: "python", themes: { light: "github-light", dark: "github-dark-dimmed" } });
+	return (
+		<div
+			className="text-sm leading-relaxed [&_pre]:overflow-x-auto [&_pre]:px-4 [&_pre]:tab-4 dark:[&_pre]:bg-transparent! dark:[&_pre]:text-(--shiki-dark)! dark:[&_span]:text-(--shiki-dark)!"
+			dangerouslySetInnerHTML={{ __html: html }}
+		/>
+	);
+}
+
+const cell = "flex flex-col gap-0 overflow-hidden rounded-lg border bg-card py-3";
+const output = "overflow-x-auto rounded-lg bg-muted p-4 font-mono text-xs leading-relaxed";
 
 export default function Home() {
 	return (
-		<main className="flex min-h-screen flex-col items-center justify-between">
-			{/* Page Header */}
-			<div className="page-header">
-				<Image className="ml-24 mr-2" src="/jupyterNotebook.png" width={"200"} height={"200"} alt="JupyerNotebook"></Image>
-				<h2 className="notebook-name justify-center ">Brain Tumor Detection through TensorFlow&apos;s EffcientNet</h2>
-				<Image className="mx-40 header-home" src="/python.png" width={"35"} height={"35"} alt="Python"></Image>
-				<Link href="/" className="header-home"> <IoHomeSharp className="mr-2" size="20" /> Home </Link>
+		<div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+			{/* Notebook Header */}
+			<div className="mb-8 flex flex-wrap items-center gap-4">
+				<Image src="/jupyterNotebook.png" width={208} height={40} alt="JupyerNotebook" className="h-8 w-auto" />
+				<h1 className="order-last basis-full text-2xl sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0 font-semibold tracking-tight sm:text-3xl">Brain Tumor Detection through TensorFlow&apos;s EffcientNet</h1>
+				<Image src="/python.png" width={35} height={35} alt="Python" />
 			</div>
 
-			{/* Body */}
-			<div className="grid grid-cols-12 min-h-screen w-full">
+			{/* JupyerNotebook Layout */}
+			<div className="flex flex-col gap-4 rounded-xl border bg-card p-3 sm:p-6">
 
-				{/* JupyerNotebook Layout */}
-				<div className="w-full col-start-4 col-end-10 cell">
-
-					{/* Cells */}
-
-					{/* 1st Cell */}
-					<SyntaxHighlighter language="python" style={docco} className="code-cell code-content">
-						{`import os
+				{/* 1st Cell */}
+				<div className={cell}>
+					<Code>{`import os
 import time 
 import shutil 
 import pathlib 
@@ -48,25 +54,20 @@ from tensorflow.keras.optimizers import Adam, Adamax
 from tensorflow.keras.metrics import categorical_crossentropy 
 from tensorflow.keras.preprocessing.image import ImageDataGenerator 
 from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense, Activation, Dropout, BatchNormalization, GlobalMaxPooling2D, GlobalAveragePooling2D 
-from tensorflow.keras import regularizers  `}
-					</SyntaxHighlighter >
+from tensorflow.keras import regularizers  `}</Code>
+				</div>
 
-					{/* 2nd Cell */}
-					<div className="code-cell code-content">
-						<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-							{`train_dir ="/content/drive/My Drive/MRI Neuro-oncology/Dataset/Brain Tumor MRI Images 44 Classes (Kaggle)"
+				{/* 2nd Cell */}
+				<div className={cell}>
+					<Code>{`train_dir ="/content/drive/My Drive/MRI Neuro-oncology/Dataset/Brain Tumor MRI Images 44 Classes (Kaggle)"
 valid_dir = ""
 test_dir = ""
 
-try:`}
-						</SyntaxHighlighter>
-						<div className="code-overlay">
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-								{`    # Split data
-    train_df, valid_df, test_df = split_data(train_dir, valid_dir, test_dir)`}
-							</SyntaxHighlighter>
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4 overlay">
-								{`def split_data(tr_dir, val_dir=None, ts_dir=None):
+try:`}</Code>
+					<CallSite
+						call={<Code>{`    # Split data
+    train_df, valid_df, test_df = split_data(train_dir, valid_dir, test_dir)`}</Code>}
+						source={<Code>{`def split_data(tr_dir, val_dir=None, ts_dir=None):
     # No validation or testing data
     if val_dir == "" and ts_dir == "":
         train_df, valid_df, test_df = full_data(tr_dir)
@@ -81,18 +82,13 @@ try:`}
     elif val_dir != "" and ts_dir != "":
         train_df, valid_df, test_df = tr_val_ts_data(tr_dir, val_dir, ts_dir)
         return train_df, valid_df, test_df
-							`}
-							</SyntaxHighlighter>
-						</div>
-
-						<div className="code-overlay">
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-								{`	# Get Image generators
+							`}</Code>}
+					/>
+					<CallSite
+						call={<Code>{`	# Get Image generators
     batch_size=32
-    train_gen, valid_gen, test_gen = create_model_data(train_df, valid_df, test_df, batch_size)`}
-							</SyntaxHighlighter>
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4 overlay">
-								{`def create_model_data(train_df, valid_df, test_df, batch_size):
+    train_gen, valid_gen, test_gen = create_model_data(train_df, valid_df, test_df, batch_size)`}</Code>}
+						source={<Code>{`def create_model_data(train_df, valid_df, test_df, batch_size):
     # model parameters
     img_size = (224,224)    # resolution
     channels = 3            # colors (rgb or grayscale)
@@ -123,24 +119,17 @@ try:`}
 											color_mode=color, shuffle=True, batch_size=batch_size)
 
     return train_gen, valid_gen, test_gen
-							`}
-							</SyntaxHighlighter>
-						</div>
+							`}</Code>}
+					/>
+					<Code>{`except:
+    print("Invalid input")`}</Code>
+				</div>
 
-						<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-							{`except:
-    print("Invalid input")`}
-						</SyntaxHighlighter>
-					</div>
-
-					{/* 3rd Cell */}
-					<div className="code-cell code-content">
-						<div className="code-overlay">
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-								{`plot_label_count(train_df, "train")`}
-							</SyntaxHighlighter >
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4 overlay">
-								{`def plot_labels(lcount, labels, values, plot_title):
+				{/* 3rd Cell */}
+				<div className={cell}>
+					<CallSite
+						call={<Code>{`plot_label_count(train_df, "train")`}</Code>}
+						source={<Code>{`def plot_labels(lcount, labels, values, plot_title):
     width = lcount * 4
     width = np.min([width, 20])
 
@@ -176,20 +165,16 @@ def plot_label_count(df, plot_title):
         plot_labels(lcount, labels, values, plot_title)
 
 
-							`}
-							</SyntaxHighlighter>
-						</div>
-					</div>
+							`}</Code>}
+					/>
+				</div>
+				<div className="rounded-lg bg-muted p-4">
+					<Image src="/TF_plot_label_count.png" width={1606} height={726} alt="plot count for datasets" className="h-auto w-full" />
+				</div>
 
-					<div className="output-cell">
-						<div className="image-container">
-							<Image src="/TF_plot_label_count.png" width={1600} height={100} alt="plot count for datasets"></Image>
-						</div>
-					</div>
-
-					{/* 4th cell */}
-					<SyntaxHighlighter language="python" style={docco} className="code-cell code-content">
-						{`# Paramters
+				{/* 4th cell */}
+				<div className={cell}>
+					<Code>{`# Paramters
 img_size = (224, 224)
 channels = 3
 img_shape = (img_size[0], img_size[1], channels)
@@ -215,10 +200,9 @@ model = tf.keras.Sequential([
 
 model.compile(Adamax(learning_rate= 0.001), loss= "categorical_crossentropy", metrics= ["accuracy"])
 
-model.summary()`}
-					</SyntaxHighlighter>
-					<SyntaxHighlighter language="python" style={docco} className="output-cell">
-						{`Model: "sequential"
+model.summary()`}</Code>
+				</div>
+				<pre className={output}>{`Model: "sequential"
 _________________________________________________________________
  Layer (type)                Output Shape              Param #   
 =================================================================
@@ -259,30 +243,22 @@ _________________________________________________________________
 Total params: 13503149 (51.51 MB)
 Trainable params: 13393485 (51.09 MB)
 Non-trainable params: 109664 (428.38 KB)
-_________________________________________________________________`}
-					</SyntaxHighlighter>
+_________________________________________________________________`}</pre>
 
-					{/* 5th cell */}
-					{/* 3rd Cell */}
-					<div className="code-cell code-content">
-
-						<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-							{`batch_size = 32  # set batch size for training
+				{/* 5th cell */}
+				<div className={cell}>
+					<Code>{`batch_size = 32  # set batch size for training
 epochs = 20  # number of all epochs in training
 patience = 1   #number of epochs to wait to adjust lr if monitored value does not improve
 stop_patience = 3   # number of epochs to wait before stopping training if monitored value does not improve
 threshold = 0.9   # if train accuracy is < threshold adjust monitor accuracy, else monitor validation loss
 factor = 0.5   # factor to reduce lr by
 ask_epoch = 5   # number of epochs to run before asking if you want to halt training
-batches = int(np.ceil(len(train_gen.labels) / batch_size))    # number of training batch to run per epoch`}
-						</SyntaxHighlighter>
-
-						<div className="code-overlay">
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4">
-								{`callbacks = [MyCallback(model= model, patience= patience, stop_patience= stop_patience, threshold= threshold,
-            factor= factor, batches= batches, epochs= epochs, ask_epoch= ask_epoch )]`}
-							</SyntaxHighlighter>
-							<SyntaxHighlighter language="python" style={docco} className=" -mx-4 overlay">{`class MyCallback(keras.callbacks.Callback):
+batches = int(np.ceil(len(train_gen.labels) / batch_size))    # number of training batch to run per epoch`}</Code>
+					<CallSite
+						call={<Code>{`callbacks = [MyCallback(model= model, patience= patience, stop_patience= stop_patience, threshold= threshold,
+            factor= factor, batches= batches, epochs= epochs, ask_epoch= ask_epoch )]`}</Code>}
+						source={<Code>{`class MyCallback(keras.callbacks.Callback):
     def __init__(self, model, patience, stop_patience, threshold, 
 							 factor, batches, epochs, ask_epoch):
         super(MyCallback, self).__init__()
@@ -462,17 +438,16 @@ batches = int(np.ceil(len(train_gen.labels) / batch_size))    # number of traini
                         except Exception:
                             print("Invalid")
 					
-					`}
-							</SyntaxHighlighter>
-						</div>
-					</div>
-					<SyntaxHighlighter language="python" style={docco} className="code-cell code-content">
-						{`history = model.fit(x= train_gen, epochs= epochs, verbose= 0, callbacks= callbacks, 
-                      validation_data= valid_gen, validation_steps= None, shuffle= False)`}
-					</SyntaxHighlighter>
+					`}</Code>}
+					/>
+				</div>
+
+				{/* 6th cell */}
+				<div className={cell}>
+					<Code>{`history = model.fit(x= train_gen, epochs= epochs, verbose= 0, callbacks= callbacks, 
+                      validation_data= valid_gen, validation_steps= None, shuffle= False)`}</Code>
 				</div>
 			</div>
-
-		</main >
+		</div>
 	);
 }
