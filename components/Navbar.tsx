@@ -18,9 +18,9 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 const links = [
     { href: "/about", label: "About" },
+    { href: "/models", label: "Models" },
     { href: "/approach", label: "Our Approach" },
     { href: "/code", label: "Code" },
-    { href: "/papers", label: "Papers" },
     { href: "/contact", label: "Contact Us" },
 ];
 
@@ -50,28 +50,28 @@ const Navbar = () => {
         });
 
     return (
-        <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-            <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-                <Link href="/" className="flex items-center gap-3 rounded-lg">
+        <header className="sticky top-3 z-50 mt-3 px-3">
+            <nav className="mx-auto flex h-12 max-w-5xl items-center justify-between rounded-full border bg-background/70 pr-2 pl-3 shadow-sm backdrop-blur sm:pl-4">
+                <Link href="/" className="flex items-center gap-2 rounded-full">
                     <Image
                         src="/brain_logo.jpg"
-                        width={40}
-                        height={40}
-                        alt="logo of the website"
-                        className="rounded-lg"
+                        width={28}
+                        height={28}
+                        alt=""
+                        className="rounded-full"
                     />
-                    <span className="text-xl font-semibold tracking-tight">NeuroQ</span>
+                    <span className="font-heading text-lg font-semibold tracking-tight">NeuroQ</span>
                 </Link>
 
                 <div className="hidden items-center gap-1 md:flex">
-                    {navLinks("h-9 px-3")}
+                    {navLinks("h-8 rounded-full px-3")}
                     <ThemeToggle />
                 </div>
 
                 <Drawer open={open} onOpenChange={setOpen} swipeDirection="right">
                     <DrawerTrigger
                         aria-label="Open menu"
-                        className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "md:hidden")}
+                        className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "rounded-full md:hidden")}
                     >
                         <MenuIcon />
                     </DrawerTrigger>

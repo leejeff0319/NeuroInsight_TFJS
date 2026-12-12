@@ -1,4 +1,8 @@
-# Mission Statement
+# NeuroQ
+
+NeuroQ classifies brain tumour MRI scans into 15 classes, right in your browser.
+
+## Mission Statement
 
 Hello! We are twin brothers led by passion and curiosity for data science and machine learning. We are both deeply intrigued by the possibilities of AI and machine learning, and we thought that it would be a great idea to work on a project together. We came up with an idea to build a machine learning model that is interactive and also useful. After some thinking, we both decided that we should come up with ML models that can detect brain tumors in MRI scans as an effort to minimize misdiagnosis.
 
