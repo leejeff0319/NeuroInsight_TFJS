@@ -4,16 +4,16 @@ import CallSite from "./CallSite";
 
 // Shiki-highlighted Python, rendered on the server.
 async function Code({ children }: { children: string }) {
-	const html = await codeToHtml(children, { lang: "python", theme: "github-light" });
+	const html = await codeToHtml(children, { lang: "python", themes: { light: "github-light", dark: "github-dark-dimmed" } });
 	return (
 		<div
-			className="text-sm leading-relaxed [&_pre]:overflow-x-auto [&_pre]:px-4 [&_pre]:tab-4"
+			className="text-sm leading-relaxed [&_pre]:overflow-x-auto [&_pre]:px-4 [&_pre]:tab-4 dark:[&_pre]:bg-transparent! dark:[&_pre]:text-(--shiki-dark)! dark:[&_span]:text-(--shiki-dark)!"
 			dangerouslySetInnerHTML={{ __html: html }}
 		/>
 	);
 }
 
-const cell = "flex flex-col gap-0 overflow-hidden rounded-lg border bg-white py-3";
+const cell = "flex flex-col gap-0 overflow-hidden rounded-lg border bg-card py-3";
 const output = "overflow-x-auto rounded-lg bg-muted p-4 font-mono text-xs leading-relaxed";
 
 export default function Home() {

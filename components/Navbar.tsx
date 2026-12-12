@@ -14,6 +14,7 @@ import {
     DrawerTitle,
     DrawerTrigger,
 } from "@/components/ui/drawer";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const links = [
     { href: "/about", label: "About" },
@@ -62,7 +63,10 @@ const Navbar = () => {
                     <span className="text-xl font-semibold tracking-tight">NeuroQ</span>
                 </Link>
 
-                <div className="hidden items-center gap-1 md:flex">{navLinks("h-9 px-3")}</div>
+                <div className="hidden items-center gap-1 md:flex">
+                    {navLinks("h-9 px-3")}
+                    <ThemeToggle />
+                </div>
 
                 <Drawer open={open} onOpenChange={setOpen} swipeDirection="right">
                     <DrawerTrigger
@@ -77,6 +81,7 @@ const Navbar = () => {
                                 <DrawerTitle>NeuroQ</DrawerTitle>
                             </DrawerHeader>
                             {navLinks("h-11 justify-start px-3 text-base")}
+                            <ThemeToggle className="self-start" />
                         </div>
                     </DrawerContent>
                 </Drawer>

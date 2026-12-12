@@ -37,7 +37,7 @@ export default function Home() {
           <CardHeader>
             <CardTitle className="text-xl">Jeff Lee</CardTitle>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <Link className={snsLink} target="_blank" href="https://www.linkedin.com/in/jeffyoungjaelee/"><FaLinkedin className="size-5 text-[#0077B5]" /> LinkedIn/jeffyoungjaelee</Link>
+              <Link className={snsLink} target="_blank" href="https://www.linkedin.com/in/jeffyoungjaelee/"><FaLinkedin className="size-5 text-[#0077B5] dark:text-[#4BA3E3]" /> LinkedIn/jeffyoungjaelee</Link>
               <Link className={snsLink} target="_blank" href="https://github.com/leejeff0319"><FaGithubSquare className="size-5" />github/leejeff0319</Link>
             </div>
           </CardHeader>
@@ -59,7 +59,7 @@ export default function Home() {
           <CardHeader>
             <CardTitle className="text-xl">Sean Lee</CardTitle>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <Link className={snsLink} target="_blank" href="https://www.linkedin.com/in/seanlee319/"><FaLinkedin className="size-5 text-[#0077B5]" />LinkedIn/seanlee319</Link>
+              <Link className={snsLink} target="_blank" href="https://www.linkedin.com/in/seanlee319/"><FaLinkedin className="size-5 text-[#0077B5] dark:text-[#4BA3E3]" />LinkedIn/seanlee319</Link>
               <Link className={snsLink} target="_blank" href="https://github.com/seanlee319"><FaGithubSquare className="size-5" />github/seanlee319</Link>
             </div>
           </CardHeader>

@@ -165,6 +165,7 @@ const TensorFlowJS: React.FC = () => {
 		: [];
 	const top = chartData[0];
 	const highlight = top?.name === "Normal" ? "var(--success)" : "var(--accent)";
+	const ink = top?.name === "Normal" ? "var(--success-foreground)" : "var(--accent-foreground)";
 
 	return (
 		<Card>
@@ -204,7 +205,7 @@ const TensorFlowJS: React.FC = () => {
 
 				{top && (
 					<div className="flex flex-col gap-4">
-						<div className="rounded-xl p-4 text-foreground" style={{ backgroundColor: highlight }}>
+						<div className="rounded-xl p-4" style={{ backgroundColor: highlight, color: ink }}>
 							<p className="text-sm font-medium">{prediction}</p>
 							<p className="text-3xl font-semibold tracking-tight">
 								{top.name}{" "}
@@ -213,7 +214,7 @@ const TensorFlowJS: React.FC = () => {
 						</div>
 						<ChartContainer
 							config={{ value: { label: "Confidence (%)", color: "var(--primary)" } }}
-							className="aspect-auto h-[460px] w-full"
+							className="aspect-auto h-[460px] w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
 						>
 							<BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
 								<XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
