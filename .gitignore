@@ -37,3 +37,8 @@ next-env.d.ts
 
 # models for now
 *.h5
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

@@ -140,6 +140,9 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
     mixer.timeScale = reduce ? 0 : 1;
     mixer.update(0);
     onReady();
+    // data-anim is a test hook: which clip is playing.
+    const mark = (anim: string) => box.current?.setAttribute("data-anim", anim);
+    mark("idle");
     if (reduce || p.get() > 0.15) return () => void mixer.stopAllAction();
     const wave = mixer.clipAction(clip("Wave"));
     wave.setLoop(THREE.LoopOnce, 1);
@@ -147,10 +150,12 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
     const timer = setTimeout(() => {
       wave.reset().play();
       idle.crossFadeTo(wave, INTO_WAVE, false);
+      mark("wave");
     }, WAVE_DELAY_MS);
     const done = () => {
       idle.reset().play();
       wave.crossFadeTo(idle, WAVE_TO_IDLE, false);
+      mark("idle");
     };
     mixer.addEventListener("finished", done);
     return () => {
@@ -158,7 +163,7 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
       mixer.removeEventListener("finished", done);
       mixer.stopAllAction();
     };
-  }, [mixer, animations, reduce, p, onReady]);
+  }, [mixer, animations, reduce, p, onReady, box]);
 
   // Pointer on the whole window (works over the title and nav); taps aim for a while then let go.
   const pointer = useRef({ x: NaN, y: NaN, touch: false, at: 0 });

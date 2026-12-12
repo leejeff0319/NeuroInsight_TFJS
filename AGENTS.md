@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Tests
+
+- Run `npm test` (Playwright, see `tests/README.md`) before finishing any change, and report the result.
+- Never delete, skip (`.skip`, `.fixme`, `.only`) or loosen a test unless the feature it covers is removed or the owner says so.
+- When a test fails, fix the code. Update an expectation only when the behaviour change is intended, and say so.
+- Add tests with every new feature.

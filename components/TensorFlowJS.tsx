@@ -13,25 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Input } from "@/components/ui/input";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
-import { samples, type Sample } from "@/lib/samples";
-
-const classNames = [
-	"Astrocytoma",
-	"Carcinoma",
-	"Ependimoma",
-	"Ganglioma",
-	"Germinoma",
-	"Glioblastoma",
-	"Granuloma",
-	"Meduloblastoma",
-	"Meningioma",
-	"Neurocytoma",
-	"Oligodendroglioma",
-	"Paplioma",
-	"Schwannoma",
-	"Tuberculoma",
-	"Normal"
-]
+import { classNames, samples, type Sample } from "@/lib/samples";
 
 // TensorFlow.js is imported on demand so it is not part of the page's initial JavaScript.
 // The promise is kept for the life of the page so the custom layer is registered only once.
@@ -291,7 +273,7 @@ const TensorFlowJS: React.FC = () => {
 							onChange={handleFileChange}
 							accept="image/*"
 							aria-label="MRI image"
-							className="h-10 py-1.5"
+							className="h-11 py-1.5 text-sm text-muted-foreground file:mr-3 file:h-7 file:cursor-pointer file:items-center file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-secondary/80"
 						/>
 					</div>
 					{previewUrl && (

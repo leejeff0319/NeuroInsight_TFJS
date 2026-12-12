@@ -87,7 +87,11 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
   const onFail = useCallback(() => setFailed(true), []);
 
   return (
-    <div className={cn("relative isolate overflow-hidden", className)}>
+    <div
+      data-stage={["body", "portrait", "brain"][shown]}
+      data-scene={stills ? "stills" : ready ? "ready" : "loading"}
+      className={cn("relative isolate overflow-hidden", className)}
+    >
       {stills ? (
         // The renders' baked grey stage is masked out towards the edges and the bottom, dimmed in dark mode,
         // with a page-coloured scrim from the top-left so the overlaid title reads.

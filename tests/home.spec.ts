@@ -1,0 +1,152 @@
+import { expect, test } from "@playwright/test";
+import { expectNoHorizontalOverflow, expectSectionAtTop, openHome, scrollToY, trackErrors } from "./helpers";
+
+// Section ids, their eyebrow titles and pill-nav labels, in page order.
+const sections = [
+  { id: "problem", title: "The problem", nav: "The problem" },
+  { id: "try", title: "Try a scan", nav: "Try a scan" },
+  { id: "performance", title: "How it performs", nav: "Performance" },
+  { id: "models", title: "The models", nav: "Models" },
+  { id: "about", title: "About us", nav: "About us" },
+  { id: "contact", title: "Contact", nav: "Contact" },
+];
+
+const pillNav = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Sections" });
+
+test("home page loads with one h1, one main, the footer disclaimer, no errors and no horizontal overflow", async ({ page }) => {
+  const errors = trackErrors(page);
+  await openHome(page);
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator("main")).toHaveCount(1);
+  await expect(page.locator("footer")).toContainText("This model is only for reference, and should NOT be used for diagnosis.");
+  await expectNoHorizontalOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("home page has title, description, og:image and favicon metadata", async ({ page }) => {
+  await openHome(page);
+  await expect(page).toHaveTitle("NeuroQ");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /brain tumor classifier/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/550\.png$/);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /brain_logo\.jpg/);
+});
+
+test("sections appear in order: problem, try, performance, models, about, contact", async ({ page }) => {
+  await openHome(page);
+  const ids = await page.locator("main > section[id]").evaluateAll((els) => els.map((e) => e.id));
+  expect(ids).toEqual(["top", ...sections.map((s) => s.id)]);
+  for (const s of sections) {
+    await expect(page.locator(`#${s.id} p`).first()).toHaveText(s.title);
+  }
+});
+
+test("pill nav lists the sections in page order", async ({ page }) => {
+  await openHome(page);
+  const links = pillNav(page).locator('a[href^="#"]:not([href="#top"])');
+  await expect(links).toHaveText(sections.map((s) => s.nav));
+  expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual(sections.map((s) => `#${s.id}`));
+});
+
+test("pill nav links scroll to their section, focus it, and leave no hash or history entry", async ({ page }) => {
+  await openHome(page);
+  const historyLength = await page.evaluate(() => history.length);
+  for (const s of sections) {
+    await pillNav(page).getByRole("link", { name: s.nav, exact: true }).click();
+    await expectSectionAtTop(page, s.id);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe(s.id);
+    expect(await page.evaluate(() => location.hash)).toBe("");
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  }
+});
+
+test("scroll-spy marks the section in view as current in the pill nav", async ({ page }) => {
+  await openHome(page);
+  for (const s of sections) {
+    await page.evaluate((id) => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const el = document.getElementById(id)!;
+      window.scrollTo({ top: Math.min(el.offsetTop, max), behavior: "instant" });
+    }, s.id);
+    await expect(pillNav(page).getByRole("link", { name: s.nav, exact: true })).toHaveAttribute("aria-current", "true");
+    await expect(pillNav(page).locator("[aria-current]")).toHaveCount(1);
+  }
+});
+
+test("reloading from a scrolled position or a #hash URL returns to the top with an empty hash", async ({ page }) => {
+  await openHome(page);
+  await scrollToY(page, await page.evaluate(() => document.getElementById("about")!.offsetTop));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await page.evaluate(() => location.hash)).toBe("");
+
+  // A fresh load (not an in-page jump from "/") with a hash.
+  await page.goto("about:blank");
+  await page.goto("/#about");
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("theme toggle switches between light and dark and the choice survives a reload", async ({ page }) => {
+  await openHome(page);
+  const html = page.locator("html");
+  await expect(html).toHaveClass(/\blight\b/);
+  await pillNav(page).getByRole("button", { name: "Toggle dark mode" }).click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await pillNav(page).getByRole("button", { name: "Toggle dark mode" }).click();
+  await expect(html).toHaveClass(/\blight\b/);
+  await page.reload();
+  await expect(html).toHaveClass(/\blight\b/);
+});
+
+test("statistics count up to 450,000 / 4% / 70% / 30% and cite their source", async ({ page }) => {
+  await openHome(page);
+  const dl = page.locator("#problem dl");
+  await dl.scrollIntoViewIfNeeded();
+  // NumberFlow renders in a shadow root; the shown digit of each spinning column is the one not marked inert.
+  const values = () =>
+    dl.locator("dd > *").evaluateAll((els) =>
+      els.map((el) => {
+        const walk = document.createTreeWalker(el.shadowRoot!, NodeFilter.SHOW_TEXT);
+        let s = "";
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement!.closest("[inert], style")) s += n.textContent;
+        return s;
+      }),
+    );
+  await expect.poll(values).toEqual(["450,000", "4%", "70%", "30%"]);
+  const source = page.locator("#problem").getByRole("link", { name: "Canadian Association of Radiologists Journal" });
+  await expect(source).toHaveAttribute("href", /^https:\/\/radiologybusiness\.com\//);
+  await expect(source).toHaveAttribute("target", "_blank");
+  await expect(source).toHaveAttribute("rel", /\bnoopener\b/);
+});
+
+test("models section: TensorFlow links to its approach and code pages, PyTorch and FastAI are coming soon", async ({ page }) => {
+  await openHome(page);
+  const cards = page.locator("#models article");
+  await expect(cards).toHaveCount(3);
+  const tf = cards.filter({ hasText: "TensorFlow Model" });
+  await expect(tf.getByRole("link", { name: "How we built it" })).toHaveAttribute("href", "/approach/TensorFlow");
+  await expect(tf.getByRole("link", { name: "Model code" })).toHaveAttribute("href", "/code/TensorFlow");
+  await expect(tf.getByRole("link", { name: "Try the model" })).toHaveAttribute("href", "#try");
+  for (const name of ["PyTorch Model", "FastAI Model"]) {
+    const card = cards.filter({ hasText: name });
+    await expect(card.getByText("Coming soon")).toBeVisible();
+    await expect(card.getByRole("link")).toHaveCount(0);
+  }
+});
+
+test("contact form has name, email and message fields and a submit button", async ({ page }) => {
+  const formspree: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("formspree")) formspree.push(r.url());
+  });
+  await openHome(page);
+  const form = page.locator("#contact form");
+  await expect(form.getByLabel("Name")).toHaveAttribute("required", "");
+  await expect(form.getByLabel("Email")).toHaveAttribute("type", "email");
+  await expect(form.getByLabel("Message")).toBeVisible();
+  await expect(form.getByRole("button", { name: "Submit" })).toBeEnabled();
+  expect(formspree).toEqual([]);
+});
