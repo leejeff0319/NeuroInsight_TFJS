@@ -1,10 +1,22 @@
 import ZoomableImage from "@/components/ZoomableImage";
 import PageShell from "@/components/PageShell";
+import Reveal from "@/components/Reveal";
 import TensorFlowJS from "@/components/TensorFlowJS";
+import { ClassificationReport, ConfusionMatrix, TrainingCurves } from "@/components/ResultFigures";
 import { Card, CardContent } from "@/components/ui/card";
 
-const h2 = "text-2xl font-semibold tracking-tight";
-const figures = "flex flex-col items-center justify-center gap-4 sm:flex-row";
+const h2 = "font-heading text-2xl font-semibold tracking-tight";
+
+const facts = [
+  ["Architecture", "EfficientNetV2-B3"],
+  ["Classes", "15"],
+  ["Input", "224 x 224"],
+  ["Test accuracy", "99%"],
+  ["Test images", "448"],
+  ["Best epoch", "13 of 16"],
+  ["Training time", "8 min 12 s"],
+  ["Model size", "~54 MB"],
+];
 
 export default function Home() {
   return (
@@ -16,6 +28,14 @@ export default function Home() {
       {/* Describe Model */}
       <Card>
         <CardContent className="flex flex-col gap-4 text-base leading-relaxed">
+          <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {facts.map(([label, value]) => (
+              <div key={label} className="flex flex-col gap-0.5 rounded-lg border bg-muted/40 px-3 py-2">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-sm font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
           <h2 className={h2}>Developmental Process</h2>
           <p>
             We chose to start with TensorFlow first because it&apos;s the machine learning library that we are both most familiar with.
@@ -38,7 +58,7 @@ export default function Home() {
             src="/TensorFlowModel/model_saved/1/1_layers.PNG"
             width={751}
             height={363}
-            alt="Secondary Image of website"
+            alt="Keras code for the model: an EfficientNetV2-B3 base followed by Conv2D, batch normalization, dropout and dense layers, compiled with the Adamax optimizer"
             className="mx-auto h-auto w-full max-w-2xl rounded-lg border"
           />
           <p>
@@ -47,22 +67,9 @@ export default function Home() {
             more important to use smaller filter sizes while implementing some 5,5 filters to avoid overfitting to the training dataset. Dropout layers were also added to prevent overfitting.
             As a result, the model was able to avoid overfitting and trained up to 16 epochs, where it stopped because it was seeming minimal to no improvements.
           </p>
-          <div className={figures}>
-            <ZoomableImage
-              src="/TensorFlowModel/model_saved/1/1_epochs.PNG"
-              width={616}
-              height={433}
-              alt="Epoch results of model"
-              className="h-auto w-full rounded-lg border sm:w-2/5"
-            />
-            <ZoomableImage
-              src="/TensorFlowModel/model_saved/1/1_results.PNG"
-              width={1557}
-              height={714}
-              alt="Graph results of model"
-              className="h-auto w-full rounded-lg border sm:w-3/5"
-            />
-          </div>
+          <Reveal>
+            <TrainingCurves />
+          </Reveal>
           <h2 className={`${h2} mt-4`}>Results</h2>
           <p>
             The results show a very good model fit as there are only 4 test images incorrectly predicted by the model. The metric we should focus here is actually the
@@ -71,22 +78,12 @@ export default function Home() {
             so there should be as little image falling to the left side of the diagonal as possible. Our model does a good job for now because it only has one Neurocytoma image falsely
             labeled as Ganglioglioma. False positive rates are less important as a little bit of caution never harmed anyone!
           </p>
-          <div className={figures}>
-            <ZoomableImage
-              src="/CM.PNG"
-              width={759}
-              height={761}
-              alt="Confusion Matrix of model"
-              className="h-auto w-full rounded-lg border sm:w-1/2"
-            />
-            <ZoomableImage
-              src="/Recall_F1.PNG"
-              width={379}
-              height={327}
-              alt="precision, recall, and f1 scores"
-              className="h-auto w-full rounded-lg border sm:w-2/5"
-            />
-          </div>
+          <Reveal>
+            <ConfusionMatrix />
+          </Reveal>
+          <Reveal>
+            <ClassificationReport />
+          </Reveal>
         </CardContent>
       </Card>
     </PageShell>

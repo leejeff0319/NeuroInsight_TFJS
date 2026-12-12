@@ -6,7 +6,7 @@ import type * as TF from "@tensorflow/tfjs";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
-import { InfoIcon, Loader2Icon } from "lucide-react";
+import { InfoIcon, Loader2Icon, UploadIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +17,6 @@ import { samples, type Sample } from "@/lib/samples";
 
 const classNames = [
 	"Astrocytoma",
-	"Normal",
 	"Carcinoma",
 	"Ependimoma",
 	"Ganglioma",
@@ -30,7 +29,8 @@ const classNames = [
 	"Oligodendroglioma",
 	"Paplioma",
 	"Schwannoma",
-	"Tuberculoma"
+	"Tuberculoma",
+	"Normal"
 ]
 
 // TensorFlow.js is imported on demand so it is not part of the page's initial JavaScript.
@@ -41,16 +41,19 @@ const loadTf = (): Promise<typeof TF> => {
 		.then((tf) => {
 			// Normalization Layer Debugging for TFJS
 			class Normalization extends tf.layers.Layer {
+				private mean: number[];
+				private variance: number[];
+
 				constructor(config: TF.serialization.ConfigDict) {
 					super(config);
+					this.mean = config.mean as number[];
+					this.variance = config.variance as number[];
 				}
 
 				call(inputs: TF.Tensor | TF.Tensor[]): TF.Tensor | TF.Tensor[] {
 					return tf.tidy(() => {
 						const input = Array.isArray(inputs) ? inputs[0] : inputs;
-						const mean = tf.mean(input, -1, true);
-						const variance = tf.moments(input, [-1], true).variance as TF.Tensor;
-						return input.sub(mean).div(tf.sqrt(variance.add(tf.backend().epsilon())));
+						return input.sub(this.mean).div(tf.sqrt(this.variance));
 					});
 				}
 
@@ -99,7 +102,7 @@ const TensorFlowJS: React.FC = () => {
 			console.error("Failed to load model:", error);
 			modelRef.current = null;
 			setModelStatus("failed");
-			toast.error("Failed to load the model. Please refresh the page to try again.");
+			toast.error("Failed to load the model. Check your connection and try again.");
 			return null;
 		});
 		return modelRef.current;
@@ -123,6 +126,24 @@ const TensorFlowJS: React.FC = () => {
 		}
 	};
 
+	// Counts nested dragenter/dragleave pairs so moving over child elements does not flicker.
+	const dragDepth = useRef(0);
+	const [dragging, setDragging] = useState(false);
+
+	const handleDrop = (event: React.DragEvent<HTMLDivElement>): void => {
+		event.preventDefault();
+		dragDepth.current = 0;
+		setDragging(false);
+		const file = event.dataTransfer.files[0];
+		if (!file) return;
+		if (!file.type.startsWith("image/")) {
+			toast.error("Please drop an image file.");
+			return;
+		}
+		if (fileInputRef.current) fileInputRef.current.value = "";
+		selectImage(file);
+	};
+
 	// A sample goes through the same File path as an upload.
 	const handleSample = async (sample: Sample): Promise<void> => {
 		const blob = await (await fetch(sample.src)).blob();
@@ -140,7 +161,6 @@ const TensorFlowJS: React.FC = () => {
 						return tf.browser.fromPixels(img)
 							.resizeBilinear([224, 224])
 							.toFloat()
-							.div(tf.scalar(255))
 							.expandDims(0);
 					});
 					// Print output of preprocessing here
@@ -254,14 +274,26 @@ const TensorFlowJS: React.FC = () => {
 							<p className="text-xs text-muted-foreground">Sample scans come from the &quot;Brain Tumor MRI Images 44 Classes&quot; dataset by Fernando Feltrin (Kaggle), which this model was trained on.</p>
 						</div>
 					)}
-					<Input
-						ref={fileInputRef}
-						type="file"
-						onChange={handleFileChange}
-						accept="image/*"
-						aria-label="MRI image"
-						className="h-10 py-1.5"
-					/>
+					<div
+						onDragEnter={(e) => { e.preventDefault(); dragDepth.current++; setDragging(true); }}
+						onDragOver={(e) => e.preventDefault()}
+						onDragLeave={() => { if (--dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false); } }}
+						onDrop={handleDrop}
+						className={`flex flex-col gap-3 rounded-xl border-2 border-dashed p-4 transition-colors ${dragging ? "border-primary bg-primary/5" : "border-border"}`}
+					>
+						<p className="flex items-center gap-2 text-sm text-muted-foreground">
+							<UploadIcon className="size-4 shrink-0" />
+							Drag and drop a scan here, or choose a file
+						</p>
+						<Input
+							ref={fileInputRef}
+							type="file"
+							onChange={handleFileChange}
+							accept="image/*"
+							aria-label="MRI image"
+							className="h-10 py-1.5"
+						/>
+					</div>
 					{previewUrl && (
 						// eslint-disable-next-line @next/next/no-img-element -- local blob preview
 						<img src={previewUrl} alt="Preview" className="max-h-72 w-auto self-start rounded-lg border" />
