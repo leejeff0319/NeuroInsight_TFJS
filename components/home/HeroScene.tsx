@@ -1,0 +1,357 @@
+"use client";
+// three.js objects (materials, bones, camera, mixer) are mutated every frame on purpose.
+/* eslint-disable react-hooks/immutability */
+
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import type { MotionValue } from "motion/react";
+import type { HotspotId } from "@/components/home/content";
+
+// The real-time hero: the character on a transparent canvas, framed by scroll progress p
+// (0 full body, ~0.5 portrait, 1 brain). Loaded client-only by HeroStage.
+
+const MODEL = "/hero/character.glb";
+useGLTF.preload(MODEL, false, false);
+
+// ---- Tunables ----
+const FOV = 30;
+// Each stage frames a box (centre, width x height in metres; yaw = camera orbit around it)
+// into the free part of the viewport. The brain stage's centre follows the brain itself.
+const BODY = { target: new THREE.Vector3(0, 0.86, 0), w: 1.1, h: 1.9, yaw: 0 };
+const PORTRAIT = { target: new THREE.Vector3(0, 1.36, 0), w: 0.7, h: 0.78, yaw: 0 };
+const BRAIN = { w: 0.36, h: 0.46, yaw: THREE.MathUtils.degToRad(68) };
+// Scroll ranges of p: camera body -> portrait, portrait -> brain, and the fade of everything but the brain.
+const TO_PORTRAIT = [0.3, 0.5] as const;
+const TO_BRAIN = [0.6, 0.9] as const;
+const FADE = [0.62, 0.8] as const;
+const SHADOW_OUT = [0.2, 0.42] as const;
+// Free part of the viewport, px. Wide screens (title beside him) frame below the pill nav and above
+// the stage dots; narrow ones also stay below the title copy of the current stage (measured).
+const WIDE = 1280;
+const NAV_H = 80;
+const DOTS_H = 88;
+const SIDE = 16;
+const GAP = 16;
+// Eye and head follow.
+const EYE_X = 0.018;
+const EYE_Y = 0.004;
+const HEAD_YAW = THREE.MathUtils.degToRad(8);
+const HEAD_PITCH = THREE.MathUtils.degToRad(5);
+const TAP_HOLD_MS = 2000;
+// Hello wave.
+const WAVE_DELAY_MS = 500;
+const INTO_WAVE = 0.25;
+const WAVE_TO_IDLE = 0.4;
+// Hotspot region per link, and the stencil value the eye whites write for the irises.
+const REGIONS: Record<HotspotId, string> = {
+  try: "Brain_Frontal",
+  performance: "Brain_Parietal",
+  problem: "Brain_Temporal",
+  about: "Brain_Occipital",
+  contact: "Brain_Cerebellum",
+};
+const EYE_STENCIL = 1;
+
+type Props = {
+  p: MotionValue<number>;
+  reduce: boolean;
+  hot: HotspotId | null;
+  onHot: (id: HotspotId | null) => void;
+  links: RefObject<Partial<Record<HotspotId, HTMLAnchorElement | null>>>;
+  onStageChange: (stage: number) => void;
+  onReady: () => void;
+  onFail: () => void;
+};
+
+export default function HeroScene(props: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+
+  // Stop rendering once the hero has (all but a sliver of it) scrolled away.
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setInView(e.intersectionRatio > 0.1), { threshold: [0, 0.1, 0.2] });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="absolute inset-0">
+      <Canvas
+        flat
+        dpr={[1, 2]}
+        frameloop={inView ? "always" : "never"}
+        gl={{ stencil: true, alpha: true, antialias: true }}
+        camera={{ fov: FOV, near: 0.05, far: 50, position: [0, 0.86, 6] }}
+        onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", props.onFail)}
+      >
+        <hemisphereLight args={["#ffffff", "#b8b2c4", 2.2]} />
+        <directionalLight position={[1.5, 2.5, 3]} intensity={1.6} />
+        <directionalLight position={[-2, 2, -3]} intensity={1.4} />
+        <Character {...props} box={ref} />
+      </Canvas>
+    </div>
+  );
+}
+
+const smooth = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
+const isBrain = (m: THREE.Material) => m.name.startsWith("Brain_");
+
+function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }: Props & { box: RefObject<HTMLDivElement | null> }) {
+  const { scene, animations } = useGLTF(MODEL, false, false);
+  const { camera, size } = useThree();
+
+  const rig = useMemo(() => {
+    const meshes: THREE.Mesh[] = [];
+    scene.traverse((o) => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      const mesh = o as THREE.Mesh;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      meshes.push(mesh);
+      // Irises and highlights draw only where an eye white was drawn, on top of it.
+      if (mat.name === "EyeWhite") {
+        Object.assign(mat, { stencilWrite: true, stencilRef: EYE_STENCIL, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+        mesh.renderOrder = 1;
+      } else if (mat.name === "Eye" || mat.name === "EyeHighlight") {
+        Object.assign(mat, { stencilWrite: true, stencilRef: EYE_STENCIL, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.KeepStencilOp, depthTest: false });
+        mesh.renderOrder = mat.name === "Eye" ? 2 : 3;
+      }
+      if (isBrain(mat)) Object.assign(mat, { emissive: mat.color.clone(), emissiveIntensity: 0 });
+    });
+    const get = (n: string) => scene.getObjectByName(n)!;
+    const eyes = [get("Eye_L"), get("Eye_R")].map((o) => ({ o, rest: o.position.clone() }));
+    const regions = Object.fromEntries(
+      Object.entries(REGIONS).map(([id, n]) => {
+        const m = get(n) as THREE.Mesh;
+        m.geometry.computeBoundingBox();
+        return [id, { mesh: m, centre: m.geometry.boundingBox!.getCenter(new THREE.Vector3()) }];
+      }),
+    ) as Record<HotspotId, { mesh: THREE.Mesh; centre: THREE.Vector3 }>;
+    const fadeMats = [...new Set(meshes.map((m) => m.material as THREE.Material))].filter((m) => !isBrain(m));
+    return { head: get("head"), Head: get("Head"), brain: get("Brain"), eyes, regions, fadeMats };
+  }, [scene]);
+
+  // Animation: Idle loops; a one-off Wave says hello first unless reduced motion or already scrolled.
+  const mixer = useMemo(() => new THREE.AnimationMixer(scene), [scene]);
+  useEffect(() => {
+    const clip = (n: string) => animations.find((a) => a.name === n)!;
+    const idle = mixer.clipAction(clip("Idle")).play();
+    mixer.timeScale = reduce ? 0 : 1;
+    mixer.update(0);
+    onReady();
+    if (reduce || p.get() > 0.15) return () => void mixer.stopAllAction();
+    const wave = mixer.clipAction(clip("Wave"));
+    wave.setLoop(THREE.LoopOnce, 1);
+    wave.clampWhenFinished = true;
+    const timer = setTimeout(() => {
+      wave.reset().play();
+      idle.crossFadeTo(wave, INTO_WAVE, false);
+    }, WAVE_DELAY_MS);
+    const done = () => {
+      idle.reset().play();
+      wave.crossFadeTo(idle, WAVE_TO_IDLE, false);
+    };
+    mixer.addEventListener("finished", done);
+    return () => {
+      clearTimeout(timer);
+      mixer.removeEventListener("finished", done);
+      mixer.stopAllAction();
+    };
+  }, [mixer, animations, reduce, p, onReady]);
+
+  // Pointer on the whole window (works over the title and nav); taps aim for a while then let go.
+  const pointer = useRef({ x: NaN, y: NaN, touch: false, at: 0 });
+  useEffect(() => {
+    const on = (e: PointerEvent) => {
+      const touch = e.pointerType !== "mouse";
+      if (touch && e.type === "pointermove") return;
+      pointer.current = { x: e.clientX, y: e.clientY, touch, at: performance.now() };
+    };
+    window.addEventListener("pointermove", on);
+    window.addEventListener("pointerdown", on);
+    return () => {
+      window.removeEventListener("pointermove", on);
+      window.removeEventListener("pointerdown", on);
+    };
+  }, []);
+
+  // Where each stage's title copy ends, to keep narrow-screen framing below it (and the brain right of it).
+  const copy = useRef<{ bottom: number; right: number }[]>([]);
+  useEffect(() => {
+    const measure = () => {
+      const top = box.current?.getBoundingClientRect();
+      if (!top) return;
+      copy.current = [...document.querySelectorAll<HTMLElement>("[data-hero-copy]")].map((el) => {
+        const kids = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height > 0);
+        return { bottom: Math.max(...kids.map((r) => r.bottom)) - top.top, right: el.getBoundingClientRect().right - top.left };
+      });
+    };
+    measure();
+    document.fonts.ready.then(measure);
+  }, [size.width, size.height, box]);
+
+  const shadow = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(0,0,0,0.55)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  const shadowMat = useRef<THREE.MeshBasicMaterial>(null);
+
+  const t = useMemo(
+    () => ({ base: rig.head.quaternion.clone(), target: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), e: new THREE.Euler(), look: { x: 0, y: 0 } }),
+    [rig],
+  );
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.1);
+    const v = p.get();
+    const cam = camera as THREE.PerspectiveCamera;
+    const { width: W, height: H } = size;
+    const a = smooth(...TO_PORTRAIT, v);
+    const b = smooth(...TO_BRAIN, v);
+    const fade = smooth(...FADE, v);
+
+    // Pose: animation first, then the head turn layered on top of it. The mixer skips writing values
+    // that did not change, so the un-turned pose is put back first or the turn would accumulate.
+    rig.head.quaternion.copy(t.base);
+    mixer.update(dt);
+    t.base.copy(rig.head.quaternion);
+
+    // Look target: pointer relative to his eyes on screen, -1..1; eases home after a tap or with none.
+    const ptr = pointer.current;
+    const eyesAt = rig.Head.localToWorld(t.v.set(0, 1.43, 0.157)).project(cam);
+    const has = !Number.isNaN(ptr.x) && !(ptr.touch && performance.now() - ptr.at > TAP_HOLD_MS);
+    const lx = has ? THREE.MathUtils.clamp((ptr.x / W) * 2 - 1 - eyesAt.x, -1, 1) * (1 - fade) : 0;
+    const ly = has ? THREE.MathUtils.clamp(1 - (ptr.y / H) * 2 - eyesAt.y, -1, 1) * (1 - fade) : 0;
+    t.look.x = THREE.MathUtils.damp(t.look.x, lx, 6, dt);
+    t.look.y = THREE.MathUtils.damp(t.look.y, ly, 6, dt);
+    for (const eye of rig.eyes) eye.o.position.set(eye.rest.x + t.look.x * EYE_X, eye.rest.y + t.look.y * EYE_Y, eye.rest.z);
+    // World-space turn R applied to the bone's local rotation: L' = (P^-1 R P) L, P = parent world rotation.
+    t.q.setFromEuler(t.e.set(-t.look.y * HEAD_PITCH, t.look.x * HEAD_YAW, 0, "YXZ"));
+    rig.head.parent!.getWorldQuaternion(t.pq);
+    rig.head.quaternion.premultiply(t.pq.clone().invert().multiply(t.q).multiply(t.pq));
+    scene.updateMatrixWorld();
+
+    // Fade everything but the brain.
+    for (const m of rig.fadeMats) {
+      const transparent = fade > 0;
+      if (m.transparent !== transparent) {
+        m.transparent = transparent;
+        m.depthWrite = !transparent;
+        m.needsUpdate = true;
+      }
+      m.opacity = 1 - fade;
+      m.visible = fade < 0.999;
+    }
+    if (shadowMat.current) shadowMat.current.opacity = 1 - smooth(...SHADOW_OUT, v);
+    for (const [id, r] of Object.entries(rig.regions)) {
+      const mat = r.mesh.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = THREE.MathUtils.damp(mat.emissiveIntensity, hot === id ? 0.35 : 0, 10, dt);
+    }
+
+    // Camera: blend the stage boxes and free areas, then fit the box into the free area.
+    const wide = W >= WIDE;
+    const c = copy.current;
+    const free = (stage: number) => ({
+      top: wide ? NAV_H : Math.max(NAV_H, (c[stage]?.bottom ?? c[0]?.bottom ?? 0) + GAP),
+      left: wide && stage === 2 && c[2] ? c[2].right + GAP * 2 : SIDE,
+    });
+    const f0 = free(0), f1 = free(1), f2 = free(2);
+    const lerp3 = (x: number, y: number, z: number) => THREE.MathUtils.lerp(THREE.MathUtils.lerp(x, y, a), z, b);
+    const top = lerp3(f0.top, f1.top, f2.top);
+    const left = lerp3(f0.left, f1.left, f2.left);
+    const right = SIDE;
+    const bottom = DOTS_H;
+    const brainAt = rig.brain.getWorldPosition(t.v);
+    t.target.lerpVectors(BODY.target, PORTRAIT.target, a).lerp(brainAt, b);
+    const w = lerp3(BODY.w, PORTRAIT.w, BRAIN.w);
+    const h = lerp3(BODY.h, PORTRAIT.h, BRAIN.h);
+    const yaw = lerp3(BODY.yaw, PORTRAIT.yaw, BRAIN.yaw);
+    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const dist = Math.max(h / 2 / (tan * ((H - top - bottom) / H)), w / 2 / (tan * (W / H) * ((W - left - right) / W)));
+    cam.position.set(t.target.x + Math.sin(yaw) * dist, t.target.y, t.target.z + Math.cos(yaw) * dist);
+    cam.lookAt(t.target);
+    cam.setViewOffset(W, H, -(left - right) / 2, -(top - bottom) / 2, W, H);
+    cam.updateMatrixWorld();
+
+    // Hotspots: centred on their regions' screen positions, pushed apart, kept on screen.
+    if (v > 0.8) {
+      const items = (Object.keys(rig.regions) as HotspotId[]).flatMap((id) => {
+        const el = links.current[id];
+        if (!el) return [];
+        const r = rig.regions[id];
+        const s = r.mesh.localToWorld(t.v.copy(r.centre)).project(cam);
+        return [{ el, x: ((s.x + 1) / 2) * W, y: ((1 - s.y) / 2) * H, w: el.offsetWidth, h: el.offsetHeight }];
+      });
+      items.sort((m, n) => m.y - n.y);
+      items.forEach((m, i) => {
+        m.x = THREE.MathUtils.clamp(m.x, m.w / 2 + 8, W - m.w / 2 - 8);
+        for (const n of items.slice(0, i)) {
+          if (Math.abs(m.x - n.x) < (m.w + n.w) / 2 + 4 && m.y - n.y < (m.h + n.h) / 2 + 4) m.y = n.y + (m.h + n.h) / 2 + 4;
+        }
+      });
+      for (const m of items) {
+        m.el.style.left = `${m.x}px`;
+        m.el.style.top = `${m.y}px`;
+      }
+    }
+  });
+
+  // Clicks: body -> portrait, head -> brain, brain region -> its section.
+  const stageAt = () => (p.get() < 0.35 ? 0 : p.get() < 0.6 ? 1 : 2);
+  const regionOf = (o: THREE.Object3D) => (Object.keys(rig.regions) as HotspotId[]).find((id) => rig.regions[id].mesh === o) ?? null;
+  const target = (e: ThreeEvent<PointerEvent | MouseEvent>): { stage?: number; id?: HotspotId } | null => {
+    e.stopPropagation();
+    const o = e.intersections.find((i) => {
+      const m = (i.object as THREE.Mesh).material as THREE.Material;
+      return m.visible && m.opacity > 0.3;
+    })?.object;
+    if (!o) return null;
+    const stage = stageAt();
+    if (stage === 0) return { stage: 1 };
+    let head = false;
+    o.traverseAncestors((x) => (head ||= x === rig.Head));
+    if (stage === 1) return head ? { stage: 2 } : null;
+    const id = regionOf(o);
+    return id ? { id } : null;
+  };
+  const sceneHot = useRef<HotspotId | null>(null);
+  const cursor = (on: boolean) => {
+    if (box.current) box.current.style.cursor = on ? "pointer" : "";
+  };
+
+  return (
+    <>
+      <primitive
+        object={scene}
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          const hit = target(e);
+          cursor(!!hit);
+          const id = hit?.id ?? null;
+          if (id !== sceneHot.current) onHot((sceneHot.current = id));
+        }}
+        onPointerOut={() => {
+          cursor(false);
+          // Only clear a highlight the scene set (the pointer may have moved onto that region's hotspot).
+          if (sceneHot.current) onHot((sceneHot.current = null));
+        }}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          const hit = target(e);
+          if (hit?.stage) onStageChange(hit.stage);
+          else if (hit?.id) links.current[hit.id]?.click();
+        }}
+      />
+      <mesh rotation-x={-Math.PI / 2} position-y={0.002} renderOrder={-1}>
+        <planeGeometry args={[1.1, 0.7]} />
+        <meshBasicMaterial ref={shadowMat} map={shadow} transparent depthWrite={false} />
+      </mesh>
+    </>
+  );
+}
