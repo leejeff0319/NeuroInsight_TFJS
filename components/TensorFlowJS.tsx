@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import * as tf from "@tensorflow/tfjs";
+import React, { useRef, useState } from "react";
+import NextImage from "next/image";
+import type * as TF from "@tensorflow/tfjs";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
@@ -11,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
+import { samples, type Sample } from "@/lib/samples";
 
 const classNames = [
 	"Astrocytoma",
@@ -31,34 +33,23 @@ const classNames = [
 	"Tuberculoma"
 ]
 
-
-const TensorFlowJS: React.FC = () => {
-	const [selectedFile, setSelectedFile] = useState<File | null>(null);
-	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-	const [model, setModel] = useState<tf.LayersModel | null>(null);
-	const [prediction, setPrediction] = useState<string | null>(null);
-	const [predictionData, setPredictionData] = useState<{ labels: string[], values: number[] } | null>(null);
-	const [loadFailed, setLoadFailed] = useState(false);
-
-
-	useEffect(() => {
-		loadModel();
-	}, []);
-
-	const loadModel = async (): Promise<void> => {
-
-		try {
+// TensorFlow.js is imported on demand so it is not part of the page's initial JavaScript.
+// The promise is kept for the life of the page so the custom layer is registered only once.
+let tfPromise: Promise<typeof TF> | null = null;
+const loadTf = (): Promise<typeof TF> => {
+	tfPromise ??= import("@tensorflow/tfjs")
+		.then((tf) => {
 			// Normalization Layer Debugging for TFJS
 			class Normalization extends tf.layers.Layer {
-				constructor(config: tf.serialization.ConfigDict) {
+				constructor(config: TF.serialization.ConfigDict) {
 					super(config);
 				}
 
-				call(inputs: tf.Tensor | tf.Tensor[]): tf.Tensor | tf.Tensor[] {
+				call(inputs: TF.Tensor | TF.Tensor[]): TF.Tensor | TF.Tensor[] {
 					return tf.tidy(() => {
 						const input = Array.isArray(inputs) ? inputs[0] : inputs;
 						const mean = tf.mean(input, -1, true);
-						const variance = tf.moments(input, [-1], true).variance as tf.Tensor;
+						const variance = tf.moments(input, [-1], true).variance as TF.Tensor;
 						return input.sub(mean).div(tf.sqrt(variance.add(tf.backend().epsilon())));
 					});
 				}
@@ -67,29 +58,79 @@ const TensorFlowJS: React.FC = () => {
 			}
 
 			tf.serialization.registerClass(Normalization);
+			return tf;
+		})
+		.catch((error) => {
+			tfPromise = null;
+			throw error;
+		});
+	return tfPromise;
+};
 
-			const loadedModel = await tf.loadLayersModel("/TensorFlowModel/model_saved/1/model1/model.json");
+type LoadedModel = { tf: typeof TF; model: TF.LayersModel };
+
+const TensorFlowJS: React.FC = () => {
+	const [selectedFile, setSelectedFile] = useState<File | null>(null);
+	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+	const [selectedSample, setSelectedSample] = useState<Sample | null>(null);
+	const [knownLabel, setKnownLabel] = useState<string | null>(null);
+	const [prediction, setPrediction] = useState<string | null>(null);
+	const [predictionData, setPredictionData] = useState<{ labels: string[], values: number[] } | null>(null);
+	const [modelStatus, setModelStatus] = useState<"idle" | "loading" | "ready" | "failed">("idle");
+	const [progress, setProgress] = useState(0);
+	const [analyzing, setAnalyzing] = useState(false);
+	const modelRef = useRef<Promise<LoadedModel | null> | null>(null);
+	const fileInputRef = useRef<HTMLInputElement>(null);
+
+	// Downloads the model once; concurrent callers share the same promise.
+	// Resolves to null on failure and forgets the promise, so a later call retries.
+	const loadModel = (): Promise<LoadedModel | null> => {
+		modelRef.current ??= (async () => {
+			setModelStatus("loading");
+			setProgress(0);
+			const tf = await loadTf();
+			const loadedModel = await tf.loadLayersModel("/TensorFlowModel/model_saved/1/model1/model.json", {
+				onProgress: (fraction) => setProgress(Math.round(fraction * 100)),
+			});
 			console.log("Model loaded:", loadedModel.summary());
-			setModel(loadedModel);
-		} catch (error) {
+			setModelStatus("ready");
+			return { tf, model: loadedModel };
+		})().catch((error) => {
 			console.error("Failed to load model:", error);
-			setLoadFailed(true);
+			modelRef.current = null;
+			setModelStatus("failed");
 			toast.error("Failed to load the model. Please refresh the page to try again.");
-		}
+			return null;
+		});
+		return modelRef.current;
+	};
+
+	// Choosing an image is the signal to start downloading the model.
+	const selectImage = (file: File | null, sample: Sample | null = null): void => {
+		setSelectedFile(file);
+		setPreviewUrl(file ? URL.createObjectURL(file) : null);
+		setSelectedSample(sample);
+		setKnownLabel(null);
+		if (file) loadModel();
 	};
 
 	const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
 		const file = event.target.files?.[0];
 		if (file && file.type.substr(0, 5) === "image") {
-			setSelectedFile(file);
-			setPreviewUrl(URL.createObjectURL(file));
+			selectImage(file);
 		} else {
-			setSelectedFile(null);
-			setPreviewUrl(null);
+			selectImage(null);
 		}
 	};
 
-	const preprocessImage = async (imageFile: File): Promise<tf.Tensor4D> => {
+	// A sample goes through the same File path as an upload.
+	const handleSample = async (sample: Sample): Promise<void> => {
+		const blob = await (await fetch(sample.src)).blob();
+		if (fileInputRef.current) fileInputRef.current.value = "";
+		selectImage(new File([blob], sample.src.split("/").pop() ?? "sample", { type: blob.type }), sample);
+	};
+
+	const preprocessImage = async (imageFile: File, tf: typeof TF): Promise<TF.Tensor4D> => {
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
 			reader.onload = (e: ProgressEvent<FileReader>) => {
@@ -107,7 +148,7 @@ const TensorFlowJS: React.FC = () => {
 					console.log("Preprocessed tensor shape:", tensor.shape);
 					console.log("Preprocessed tensor dtype:", tensor.dtype);
 
-					resolve(tensor as tf.Tensor4D);
+					resolve(tensor as TF.Tensor4D);
 
 				};
 				img.onerror = reject;
@@ -120,17 +161,23 @@ const TensorFlowJS: React.FC = () => {
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
 		event.preventDefault();
-		if (!selectedFile || !model) {
+		if (!selectedFile) {
 			toast.error("Please select an image file and ensure the model is loaded");
 			return;
 		}
 
+		setAnalyzing(true);
 		try {
+			// Waits for the download if it is still in flight
+			const loaded = await loadModel();
+			if (!loaded) return;
+			const { tf, model } = loaded;
+
 			// Image preprocessing
-			const tensor = await preprocessImage(selectedFile);
+			const tensor = await preprocessImage(selectedFile, tf);
 
 			// Run model
-			const predictions = await model.predict(tensor) as tf.Tensor;
+			const predictions = await model.predict(tensor) as TF.Tensor;
 
 			// Prediction results
 			const result = await predictions.data();
@@ -140,7 +187,8 @@ const TensorFlowJS: React.FC = () => {
 			const classIndex = Array.from(result).indexOf(Math.max(...Array.from(result)));
 			const className = classNames[classIndex];
 			setPrediction(`Predicted class: ${className}`);
-			
+			setKnownLabel(selectedSample?.label ?? null);
+
 			// Set Prediction Data
 			setPredictionData({
 				labels: classNames,
@@ -155,6 +203,8 @@ const TensorFlowJS: React.FC = () => {
 			console.error("Error processing image", error);
 			setPrediction("Error processing image");
 			toast.error("Error processing image");
+		} finally {
+			setAnalyzing(false);
 		}
 	};
 
@@ -172,14 +222,40 @@ const TensorFlowJS: React.FC = () => {
 			<CardHeader>
 				<CardTitle className="text-xl">Upload Image for Analysis</CardTitle>
 				<CardDescription>
-					{model ? "Model ready." : loadFailed ? "The model failed to load. Please refresh the page to try again." : (
-						<span className="inline-flex items-center gap-2"><Loader2Icon className="size-4 animate-spin" /> Loading model...</span>
+					{modelStatus === "ready" ? "Model ready." : modelStatus === "loading" ? (
+						<Progress value={progress} className="max-w-sm">
+							<ProgressLabel>Downloading model...</ProgressLabel>
+							<ProgressValue />
+						</Progress>
+					) : modelStatus === "failed" ? "The model failed to load. Choose an image or click Analyze to try again." : (
+						"The model (about 54 MB) downloads only when you choose an image. It runs entirely in your browser, and your images never leave your device."
 					)}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-6">
 				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
+					{samples.length > 0 && (
+						<div className="flex flex-col gap-2">
+							<p className="text-sm font-medium">Try a sample scan</p>
+							<div className="flex gap-2 overflow-x-auto p-1">
+								{samples.map((sample, i) => (
+									<button
+										key={sample.src}
+										type="button"
+										onClick={() => handleSample(sample)}
+										aria-label={`Sample scan ${i + 1}`}
+										aria-pressed={selectedSample === sample}
+										className="shrink-0 overflow-hidden rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
+									>
+										<NextImage src={sample.src} alt="" width={64} height={64} className="size-16 object-cover" />
+									</button>
+								))}
+							</div>
+							<p className="text-xs text-muted-foreground">Sample scans come from the &quot;Brain Tumor MRI Images 44 Classes&quot; dataset by Fernando Feltrin (Kaggle), which this model was trained on.</p>
+						</div>
+					)}
 					<Input
+						ref={fileInputRef}
 						type="file"
 						onChange={handleFileChange}
 						accept="image/*"
@@ -191,17 +267,15 @@ const TensorFlowJS: React.FC = () => {
 						<img src={previewUrl} alt="Preview" className="max-h-72 w-auto self-start rounded-lg border" />
 					)}
 					<div className="flex flex-wrap items-center gap-3">
-						<Button type="submit" size="lg" className="h-10 px-5" disabled={!model}>
+						<Button type="submit" size="lg" className="h-10 px-5" disabled={analyzing}>
+							{analyzing && <Loader2Icon className="animate-spin" />}
 							Analyze Image
 						</Button>
-						{!model && (
-							<span className="text-sm text-muted-foreground">
-								{loadFailed ? "Unavailable: the model failed to load." : "Waiting for the model to load..."}
-							</span>
+						{analyzing && modelStatus === "loading" && (
+							<span className="text-sm text-muted-foreground">Waiting for the model to load...</span>
 						)}
 					</div>
 				</form>
-				{!model && !loadFailed && <Skeleton className="h-24 w-full" />}
 
 				{top && (
 					<div className="flex flex-col gap-4">
@@ -211,10 +285,11 @@ const TensorFlowJS: React.FC = () => {
 								{top.name}{" "}
 								<NumberFlow value={top.value} suffix="%" format={{ maximumFractionDigits: 1 }} />
 							</p>
+							{knownLabel && <p className="text-sm font-medium">Known label: {knownLabel}</p>}
 						</div>
 						<ChartContainer
 							config={{ value: { label: "Confidence (%)", color: "var(--primary)" } }}
-							className="aspect-auto h-[460px] w-full"
+							className="aspect-auto h-115 w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
 						>
 							<BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
 								<XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
