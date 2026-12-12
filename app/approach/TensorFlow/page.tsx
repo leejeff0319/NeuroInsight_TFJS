@@ -1,4 +1,4 @@
-import Image from "next/image";
+import ZoomableImage from "@/components/ZoomableImage";
 import PageShell from "@/components/PageShell";
 import TensorFlowJS from "@/components/TensorFlowJS";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,16 +25,16 @@ export default function Home() {
           <h2 className={`${h2} mt-4`}>Why EfficientNet?</h2>
           <p>
             Initially, we were thinking about using the newly updated ResNet50, but ultimately
-            decided to use the EfficientNet model because it was lighter weight and much faster while training. Since we were only starting with a prototype, we judged that it would be sufficent for now.
+            decided to use the EfficientNet model because it was lighter weight and much faster while training. Since we were only starting with a prototype, we judged that it would be sufficient for now.
             You can check out our source code in the Code section! But here are the results to our model.
           </p>
           <h2 className={`${h2} mt-4`}>Training Layers</h2>
           <p>
             ReLU, or the rectified linear unit function, is the best when it comes to computer vision through convolutional neural networks. Not only is it cheaper and faster to compute, it isn&apos;t
             affected by the vanishing gradient problem. Also since the images we are training on are grayscale images, relu function triumphs over sigmoid or tanh functions because it can show
-            extremes, black vs. white, more clearly. Leaky ReLU and parametric ReLU functions might also be fun to experiment with as well. But in our scenario, ReLU looked the be the best option.
+            extremes, black vs. white, more clearly. Leaky ReLU and parametric ReLU functions might also be fun to experiment with as well. But in our scenario, ReLU looked to be the best option.
           </p>
-          <Image
+          <ZoomableImage
             src="/TensorFlowModel/model_saved/1/1_layers.PNG"
             width={751}
             height={363}
@@ -48,14 +48,14 @@ export default function Home() {
             As a result, the model was able to avoid overfitting and trained up to 16 epochs, where it stopped because it was seeming minimal to no improvements.
           </p>
           <div className={figures}>
-            <Image
+            <ZoomableImage
               src="/TensorFlowModel/model_saved/1/1_epochs.PNG"
               width={616}
               height={433}
               alt="Epoch results of model"
               className="h-auto w-full rounded-lg border sm:w-2/5"
             />
-            <Image
+            <ZoomableImage
               src="/TensorFlowModel/model_saved/1/1_results.PNG"
               width={1557}
               height={714}
@@ -67,19 +67,19 @@ export default function Home() {
           <p>
             The results show a very good model fit as there are only 4 test images incorrectly predicted by the model. The metric we should focus here is actually the
             recall metric. Recall measures the ratio of true positive results over the actual positives. This is the most important in our model because as we have mentioned,
-            our primary goal is to catch the false negatives during a medical examination. Minizing Type 2 errors &#40;false negatives&#41; in humans is the primary focus of this model,
-            so there should be as little image falling to the left side of the diagnonal as possible. Our model does a good job for now because it only has one Neurocytoma image falsely
-            labeled as Ganglioglimoma. False postiive rates are less important as a little bit of caution never harmed anyone!
+            our primary goal is to catch the false negatives during a medical examination. Minimizing Type 2 errors &#40;false negatives&#41; in humans is the primary focus of this model,
+            so there should be as little image falling to the left side of the diagonal as possible. Our model does a good job for now because it only has one Neurocytoma image falsely
+            labeled as Ganglioglioma. False positive rates are less important as a little bit of caution never harmed anyone!
           </p>
           <div className={figures}>
-            <Image
+            <ZoomableImage
               src="/CM.PNG"
               width={759}
               height={761}
               alt="Confusion Matrix of model"
               className="h-auto w-full rounded-lg border sm:w-1/2"
             />
-            <Image
+            <ZoomableImage
               src="/Recall_F1.PNG"
               width={379}
               height={327}

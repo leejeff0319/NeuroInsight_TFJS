@@ -12,7 +12,7 @@ export default function Home() {
               <CardTitle className="text-lg">Coming Soon!</CardTitle>
             </CardHeader>
             <CardContent>
-              <Badge variant="secondary">Under Preparataion</Badge>
+              <Badge variant="secondary">Under Preparation</Badge>
             </CardContent>
           </Card>
         ))}
