@@ -14,7 +14,7 @@ export default function Home() {
         </CardHeader>
         <CardContent className="text-base leading-relaxed">
           <p> This section contains our approach to the problem of brain tumor. Brain tumors will always certainly
-            show up on an MRI scan, but are missed somtimes due to overlooking or misinterpretation. So we built machine learning models trained to detect 15
+            show up on an MRI scan, but are missed sometimes due to overlooking or misinterpretation. So we built machine learning models trained to detect 15
             brain tumor classes in their earliest and latest stages. Machines cannot have biases and will look at each image without prejudice, hopefully helping to diagnose
             brain tumors in patients who may have missed it during their medical examinations.<br /><br />
 

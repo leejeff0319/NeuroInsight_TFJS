@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiTensorflow, SiPytorch } from "react-icons/si";
 import { MousePointerClickIcon } from "lucide-react";
 import PageShell from "@/components/PageShell";
+import ZoomableImage from "@/components/ZoomableImage";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -18,7 +19,7 @@ export default function Home() {
             We decided to omit functions from the page as it would be too verbose and irrelevant to understanding the overall training process. However, if you wish to
             take a look at the source code for the functions we used, please feel free to hover over each of them. This will bring up the source code of the function and
             call back functions if you wish to take a look into them as well.</p>
-          <Image src="/overlay_example_resized.PNG" width={1005} height={349} alt="example of the overlay" className="h-auto w-full rounded-lg border" />
+          <ZoomableImage src="/overlay_example_resized.PNG" width={1005} height={349} alt="example of the overlay" className="h-auto w-full rounded-lg border" />
         </CardContent>
       </Card>
 

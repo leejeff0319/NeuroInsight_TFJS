@@ -66,7 +66,7 @@ export default function Home() {
               The Elusiveness of Brain Tumor
             </h2>
             <p className="leading-relaxed">
-              Brain tumor is the sixth most common malignancy worldwide, in which about 450,000 individuals are konwn to die from each year. Physicians are known to have missed
+              Brain tumor is the sixth most common malignancy worldwide, in which about 450,000 individuals are known to die from each year. Physicians are known to have missed
               an opportunity to diagnose head and neck cancer on an earlier imaging exam in about 4% of cases.
               In about 70% of such misses, cancer was evident on prior CT or MRI and the physician overlooked it, while the other 30% were the result of misinterpretation.
               {/* Canadian Association of Radiologists Journal. https://radiologybusiness.com/topics/care-delivery/healthcare-quality/radiologist-missed-head-and-neck-cancer-imaging */}

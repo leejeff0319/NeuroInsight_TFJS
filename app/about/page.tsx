@@ -44,7 +44,7 @@ export default function Home() {
           <CardContent className="leading-relaxed">
             <p>
                Hi, my name is Jeff, and I am currently a research assistant at Boston Children&apos;s Hospital. I graduated from Vanderbilt University with a Chemistry major, but decided
-              to explore the field of Machine Learning with my brother after finding out all the possibilites and ease of accessbility. <br /><br />
+              to explore the field of Machine Learning with my brother after finding out all the possibilities and ease of accessibility. <br /><br />
                I am having a lot of fun learning about this field, and this is one of the many more machine learning projects I plan to work on. On top of these projects, I am
               also taking classes related to the subject at UC San Diego Extension School, and plan on attending graduate school in the near future to further deepen my knowledge in this field. <br /><br />
                If you want to get to know about me more, please feel free to visit my personalized portfolio website! This is the first website I made by myself using NextJS:&nbsp;

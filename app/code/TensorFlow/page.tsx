@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { codeToHtml } from "shiki";
 import CallSite from "./CallSite";
+import ZoomableImage from "@/components/ZoomableImage";
 
 // Shiki-highlighted Python, rendered on the server.
 async function Code({ children }: { children: string }) {
@@ -21,8 +22,8 @@ export default function Home() {
 		<div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
 			{/* Notebook Header */}
 			<div className="mb-8 flex flex-wrap items-center gap-4">
-				<Image src="/jupyterNotebook.png" width={208} height={40} alt="JupyerNotebook" className="h-8 w-auto" />
-				<h1 className="order-last basis-full text-2xl sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0 font-semibold tracking-tight sm:text-3xl">Brain Tumor Detection through TensorFlow&apos;s EffcientNet</h1>
+				<Image src="/jupyterNotebook.png" width={208} height={40} alt="JupyterNotebook" className="h-8 w-auto" />
+				<h1 className="order-last basis-full text-2xl sm:order-0 sm:min-w-0 sm:flex-1 sm:basis-0 font-semibold tracking-tight sm:text-3xl">Brain Tumor Detection through TensorFlow&apos;s EfficientNet</h1>
 				<Image src="/python.png" width={35} height={35} alt="Python" />
 			</div>
 
@@ -169,7 +170,7 @@ def plot_label_count(df, plot_title):
 					/>
 				</div>
 				<div className="rounded-lg bg-muted p-4">
-					<Image src="/TF_plot_label_count.png" width={1606} height={726} alt="plot count for datasets" className="h-auto w-full" />
+					<ZoomableImage src="/TF_plot_label_count.png" width={1606} height={726} alt="plot count for datasets" className="h-auto w-full" />
 				</div>
 
 				{/* 4th cell */}
@@ -432,7 +433,7 @@ batches = int(np.ceil(len(train_gen.labels) / batch_size))    # number of traini
 														{8:10s}{9:^8s}".format
 														("Epoch", "Loss", "Accuracy", "V_loss",
 														 "V_acc", "LR", "Next LR", "Monitor", 
-														 git ls"% Improv", "Duration")
+														 "% Improv", "Duration")
                             print(msg)
 
                         except Exception:

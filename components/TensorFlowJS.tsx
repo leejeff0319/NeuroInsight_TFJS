@@ -214,7 +214,7 @@ const TensorFlowJS: React.FC = () => {
 						</div>
 						<ChartContainer
 							config={{ value: { label: "Confidence (%)", color: "var(--primary)" } }}
-							className="aspect-auto h-[460px] w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
+							className="aspect-auto h-[460px] w-full"
 						>
 							<BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
 								<XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
