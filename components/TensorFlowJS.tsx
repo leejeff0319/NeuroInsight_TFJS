@@ -307,6 +307,7 @@ const TensorFlowJS: React.FC = () => {
 							<span className="text-sm text-muted-foreground">Waiting for the model to load...</span>
 						)}
 					</div>
+					<p className="text-xs text-muted-foreground">The model is about 54 MB and downloads the first time you analyze a scan.</p>
 				</form>
 
 				{top && (

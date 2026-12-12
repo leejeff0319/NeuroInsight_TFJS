@@ -71,7 +71,7 @@ const Navbar = () => {
                 <Drawer open={open} onOpenChange={setOpen} swipeDirection="right">
                     <DrawerTrigger
                         aria-label="Open menu"
-                        className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "rounded-full md:hidden")}
+                        className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "size-10 rounded-full md:hidden")}
                     >
                         <MenuIcon />
                     </DrawerTrigger>
@@ -81,7 +81,7 @@ const Navbar = () => {
                                 <DrawerTitle>NeuroQ</DrawerTitle>
                             </DrawerHeader>
                             {navLinks("h-11 justify-start px-3 text-base")}
-                            <ThemeToggle className="self-start" />
+                            <ThemeToggle className="size-11 self-start" />
                         </div>
                     </DrawerContent>
                 </Drawer>
