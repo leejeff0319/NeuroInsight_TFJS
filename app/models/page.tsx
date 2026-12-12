@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { models } from "@/lib/models";
+import { cn } from "@/lib/utils";
 
 export default function Models() {
   return (
@@ -27,9 +28,9 @@ export default function Models() {
               )}
             </CardHeader>
             {model.links && (
-              <CardFooter className="flex-wrap gap-2">
-                <Link href="/approach/TensorFlow" className={buttonVariants()}>Try the model</Link>
-                <Link href="/code/TensorFlow" className={buttonVariants({ variant: "outline" })}>View the code</Link>
+              <CardFooter className="flex-col gap-2">
+                <Link href="/approach/TensorFlow" className={cn(buttonVariants(), "h-10 w-full")}>Try the model</Link>
+                <Link href="/code/TensorFlow" className={cn(buttonVariants({ variant: "outline" }), "h-10 w-full border-primary/40")}>View the code</Link>
               </CardFooter>
             )}
           </Card>

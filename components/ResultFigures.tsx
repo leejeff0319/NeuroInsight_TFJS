@@ -63,17 +63,20 @@ export function TrainingCurves() {
 export function ConfusionMatrix() {
   return (
     <figure className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-lg border p-3">
-        <table className="mx-auto min-w-xl border-separate border-spacing-0.5 text-xs tabular-nums">
+      <div className="overflow-x-auto rounded-lg border p-1 sm:p-3">
+        <table className="mx-auto w-full border-separate border-spacing-px text-[10px] tabular-nums sm:w-auto sm:min-w-xl sm:border-spacing-0.5 sm:text-xs">
           <caption className="sr-only">Confusion matrix of 448 test images; rows are true classes, columns are predicted classes</caption>
           <thead>
             <tr>
               <th scope="col" className="text-right align-bottom font-normal text-muted-foreground">
-                True / Predicted
+                <span className="hidden sm:inline">True / Predicted</span>
               </th>
               {classes.map((c) => (
-                <th key={c} scope="col" className="h-32 px-0.5 align-bottom font-normal text-muted-foreground">
-                  <span className="inline-block rotate-180 [writing-mode:vertical-rl]">{c}</span>
+                <th key={c} scope="col" title={c} className="h-10 align-bottom font-normal text-muted-foreground sm:h-32 sm:px-0.5">
+                  <span className="inline-block rotate-180 leading-none [writing-mode:vertical-rl] sm:leading-normal">
+                    <span aria-hidden className="sm:hidden">{c.slice(0, 4)}</span>
+                    <span className="sr-only sm:not-sr-only">{c}</span>
+                  </span>
                 </th>
               ))}
             </tr>
@@ -83,8 +86,9 @@ export function ConfusionMatrix() {
               const total = confusion[r].reduce((a, b) => a + b, 0);
               return (
                 <tr key={actual}>
-                  <th scope="row" className="pr-2 text-right font-normal whitespace-nowrap text-muted-foreground">
-                    {actual}
+                  <th scope="row" title={actual} className="pr-1 text-right font-normal whitespace-nowrap text-muted-foreground sm:pr-2">
+                    <span aria-hidden className="sm:hidden">{actual.slice(0, 4)}</span>
+                    <span className="sr-only sm:not-sr-only">{actual}</span>
                   </th>
                   {confusion[r].map((n, c) => {
                     const pct = n ? Math.max(15, (n / total) * 100) : 0;
@@ -94,7 +98,7 @@ export function ConfusionMatrix() {
                         title={`True ${actual}, predicted ${classes[c]}: ${n}`}
                         style={n ? { backgroundColor: `color-mix(in oklch, var(--primary) ${pct}%, transparent)` } : undefined}
                         className={cn(
-                          "size-8 rounded-sm bg-muted/40 text-center",
+                          "h-5 rounded-sm bg-muted/40 text-center sm:size-8",
                           pct > 50 ? "font-medium text-primary-foreground" : "text-foreground"
                         )}
                       >
@@ -109,6 +113,7 @@ export function ConfusionMatrix() {
         </table>
       </div>
       <figcaption className="text-sm text-muted-foreground">
+        <span className="sm:hidden">Rows are true classes, columns are predicted. </span>
         Only 4 of 448 test images were misclassified:{" "}
         {misclassified.map((m) => `${m.count} ${m.actual} as ${m.predicted}`).join("; ")}.
       </figcaption>
@@ -117,7 +122,7 @@ export function ConfusionMatrix() {
 }
 
 const fmt = (v: number) => v.toFixed(2);
-const metric = (v: number) => cn("px-2 py-2 sm:px-3 text-right", v < 1 ? "font-medium text-foreground" : "text-muted-foreground");
+const metric = (v: number) => cn("px-1.5 py-2 sm:px-3 text-right", v < 1 ? "font-medium text-foreground" : "text-muted-foreground");
 
 export function ClassificationReport() {
   const rows = [
@@ -130,38 +135,38 @@ export function ClassificationReport() {
         <caption className="sr-only">Precision, recall and F1 score per class on the test set</caption>
         <thead className="border-b bg-muted/50 text-muted-foreground">
           <tr>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-left font-medium">Class</th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Precision</th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Recall</th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">F1</th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Support</th>
+            <th scope="col" className="px-1.5 py-2 sm:px-3 text-left font-medium">Class</th>
+            <th scope="col" className="px-1.5 py-2 sm:px-3 text-right font-medium"><span aria-hidden className="sm:hidden">Prec.</span><span className="sr-only sm:not-sr-only">Precision</span></th>
+            <th scope="col" className="px-1.5 py-2 sm:px-3 text-right font-medium"><span aria-hidden className="sm:hidden">Rec.</span><span className="sr-only sm:not-sr-only">Recall</span></th>
+            <th scope="col" className="px-1.5 py-2 sm:px-3 text-right font-medium">F1</th>
+            <th scope="col" className="px-1.5 py-2 sm:px-3 text-right font-medium"><span aria-hidden className="sm:hidden">n</span><span className="sr-only sm:not-sr-only">Support</span></th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {report.map((r) => (
             <tr key={r.name}>
-              <th scope="row" className="px-2 py-2 sm:px-3 text-left font-normal">{r.name}</th>
+              <th scope="row" className="px-1.5 py-2 sm:px-3 text-left font-normal">{r.name}</th>
               <td className={metric(r.precision)}>{fmt(r.precision)}</td>
               <td className={metric(r.recall)}>{fmt(r.recall)}</td>
               <td className={metric(r.f1)}>{fmt(r.f1)}</td>
-              <td className="px-2 py-2 sm:px-3 text-right text-muted-foreground">{r.support}</td>
+              <td className="px-1.5 py-2 sm:px-3 text-right text-muted-foreground">{r.support}</td>
             </tr>
           ))}
         </tbody>
         <tfoot className="divide-y border-t-2 font-medium">
           <tr>
-            <th scope="row" className="px-2 py-2 sm:px-3 text-left font-medium">Accuracy</th>
+            <th scope="row" className="px-1.5 py-2 sm:px-3 text-left font-medium">Accuracy</th>
             <td colSpan={2} />
-            <td className="px-2 py-2 sm:px-3 text-right">{fmt(reportSummary.accuracy)}</td>
-            <td className="px-2 py-2 sm:px-3 text-right">{reportSummary.support}</td>
+            <td className="px-1.5 py-2 sm:px-3 text-right">{fmt(reportSummary.accuracy)}</td>
+            <td className="px-1.5 py-2 sm:px-3 text-right">{reportSummary.support}</td>
           </tr>
           {rows.map((r) => (
             <tr key={r.label}>
-              <th scope="row" className="px-2 py-2 sm:px-3 text-left font-medium">{r.label}</th>
-              <td className="px-2 py-2 sm:px-3 text-right">{fmt(r.precision)}</td>
-              <td className="px-2 py-2 sm:px-3 text-right">{fmt(r.recall)}</td>
-              <td className="px-2 py-2 sm:px-3 text-right">{fmt(r.f1)}</td>
-              <td className="px-2 py-2 sm:px-3 text-right">{reportSummary.support}</td>
+              <th scope="row" className="px-1.5 py-2 sm:px-3 text-left font-medium">{r.label}</th>
+              <td className="px-1.5 py-2 sm:px-3 text-right">{fmt(r.precision)}</td>
+              <td className="px-1.5 py-2 sm:px-3 text-right">{fmt(r.recall)}</td>
+              <td className="px-1.5 py-2 sm:px-3 text-right">{fmt(r.f1)}</td>
+              <td className="px-1.5 py-2 sm:px-3 text-right">{reportSummary.support}</td>
             </tr>
           ))}
         </tfoot>
