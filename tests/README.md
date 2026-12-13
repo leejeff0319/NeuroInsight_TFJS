@@ -51,8 +51,9 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
 
 - `home.spec.ts`: the home page: one h1/main, footer disclaimer, no console errors, no horizontal
   overflow, metadata, section order, pill nav (scrolls without a hash or history entry, moves
-  focus), scroll-spy, reload returns to the top, theme toggle persistence, statistics and their
-  source, the models section links, the contact form fields (never submitted).
+  focus, stays at the top of the viewport while scrolling), scroll-spy, reload returns to the top,
+  theme toggle persistence, statistics, each tile's source link on its own line under the label, the
+  numbers in a row of tiles top-aligned, the Sources line, the models section links, the About dedication naming the hero character, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
   scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his
@@ -61,7 +62,8 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   title, nav, dots and hotspots with the longest and shortest fact, and with a long message on a
   phone and at tablet sizes; never blocking clicks on the
   hotspots, its source or him; a click or Enter on it shows another message from the same list, none
-  repeated until all are seen, a single greeting staying put), reduced
+  repeated until all are seen, a single greeting staying put; a "Tap/Click for another" hint until the
+  first such click), reduced
   motion, the still-image fallback without WebGL, and three.js not loading on other pages.
 - `classifier.spec.ts`: the MRI classifier on `/` and `/approach/TensorFlow`: no model download on
   open, every sample scan predicted as its known label (desktop: all six; mobile: one), progress

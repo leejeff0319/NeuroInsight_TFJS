@@ -24,7 +24,7 @@ export const portraitFacts = [
 // there before adding.
 export const brainFacts = [
   {
-    text: "Did you know? Researchers counted about 86 billion neurons in the adult human brain.",
+    text: "Did you know? Researchers counted about 86 billion neurons in the adult male human brain.",
     source: "Azevedo et al., Journal of Comparative Neurology (2009)",
     url: "https://pubmed.ncbi.nlm.nih.gov/19226510/",
   },
@@ -167,21 +167,33 @@ export const mission =
   "We are data scientists propelled by passion and personal experience. Brain Tumors often present with unknown etiology and generic symptoms, making them difficult to detect until it is too late. NeuroQ is our personal project, developed with the hope of preventing more cases of undetected brain tumors. This model is only for reference, and should NOT be used for diagnosis.";
 
 export const elusiveness = [
-  "Brain tumor is the sixth most common malignancy worldwide, in which about 450,000 individuals are known to die from each year. Physicians are known to have missed an opportunity to diagnose head and neck cancer on an earlier imaging exam in about 4% of cases. In about 70% of such misses, cancer was evident on prior CT or MRI and the physician overlooked it, while the other 30% were the result of misinterpretation.",
-  "An early detection is crucial to improving outcomes. It is possible when patients often undergo head and neck imaging for various nonspecific symptoms, and present opportunity for intervention. Maybe with the help of AI, the number of misdiagnosis could go down even lower.",
+  "Each year about 324,000 people worldwide are diagnosed with a brain or central nervous system cancer, and about 249,000 die from one. It ranks 19th among cancers by new cases but 11th by deaths.",
+  "Part of the reason is that the early signs are easy to miss. Common symptoms such as headaches, seizures and fatigue are often caused by other conditions. In a UK survey of more than 1,000 people affected by a brain tumour, 31% had seen a healthcare professional five or more times before they were diagnosed.",
+  "Earlier detection gives patients and doctors more options. We built NeuroQ to explore whether AI can help flag a scan that deserves a closer look.",
 ];
+
+const IARC = {
+  label: "WHO IARC Global Cancer Observatory, Brain and CNS fact sheet",
+  href: "https://gco.iarc.who.int/media/globocan/factsheets/cancers/31-brain-central-nervous-system-fact-sheet.pdf",
+};
+const BTC = {
+  label: "The Brain Tumour Charity, Finding Myself in Your Hands",
+  href: "https://www.thebraintumourcharity.org/about-us/our-publications/finding-myself/",
+};
 
 export const stats = [
-  { value: 450000, suffix: "", label: "deaths from brain tumor each year" },
-  { value: 4, suffix: "%", label: "of cases missed on an earlier imaging exam" },
-  { value: 70, suffix: "%", label: "of misses were evident on prior CT or MRI but overlooked" },
-  { value: 30, suffix: "%", label: "of misses were the result of misinterpretation" },
+  { value: 324095, suffix: "", label: "new cases worldwide each year", source: IARC },
+  { value: 248964, suffix: "", label: "deaths worldwide each year", source: IARC },
+  { value: 11, suffix: "th", label: "leading cause of cancer death", source: IARC },
+  { value: 31, suffix: "%", label: "saw a professional 5+ times before diagnosis", source: BTC },
 ];
 
-export const statsSource = {
-  label: "Canadian Association of Radiologists Journal",
-  href: "https://radiologybusiness.com/topics/care-delivery/healthcare-quality/radiologist-missed-head-and-neck-cancer-imaging",
-};
+export const problemSources = [
+  IARC,
+  BTC,
+  { label: "Cancer Research UK, Brain tumour symptoms", href: "https://www.cancerresearchuk.org/about-cancer/brain-tumours/symptoms" },
+  { label: "National Brain Tumor Society, Signs and Symptoms", href: "https://braintumor.org/brain-tumors/diagnosis-treatment/signs-symptoms/" },
+];
 
 export const facts = [
   ["Architecture", "EfficientNetV2-B3"],
@@ -196,6 +208,8 @@ export const facts = [
 
 export const teamIntro =
   "We are twin brothers who are led by passion and curiosity for data science and machine learning. We came up with an idea to build a machine learning model that is interactive and also useful. After some thinking, we both decided that we should come up with ML models that can detect brain tumors in MRI scans as an effort to minimize misdiagnosis.";
+
+export const dedication = `The character who greets you at the top of this page is our father, Yonghyun Lee, who passed away from glioblastoma in 2024. NeuroQ is dedicated to him.`;
 
 export const team = [
   {

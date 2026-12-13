@@ -216,6 +216,40 @@ test("brain hotspots are hidden in body and portrait, then all five show, are 40
   }
 });
 
+test("after an instant jump to the brain, no hotspot is ever shown before the scene has placed it", { tag: "@heavy" }, async ({ page }) => {
+  await openHome(page);
+  // Jumps to the brain and, after every painted frame for 1.5 s, records any hotspot that shows
+  // (visible, its wrapper not transparent) while off screen, as an unplaced one sits at the top-left.
+  const { shown, bad } = await page.evaluate(
+    (f) =>
+      new Promise<{ shown: number; bad: string[] }>((resolve) => {
+        const nav = document.querySelector('nav[aria-label="Brain regions"]')!;
+        const bad: string[] = [];
+        let shown = 0;
+        const end = performance.now() + 1500;
+        const check = () => {
+          if (Number(getComputedStyle(nav.parentElement!).opacity) > 0) {
+            shown++;
+            for (const a of nav.querySelectorAll("a")) {
+              const r = a.getBoundingClientRect();
+              const off = r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight;
+              if (off && getComputedStyle(a).visibility === "visible") bad.push(`${a.textContent} at ${r.x},${r.y}`);
+            }
+          }
+          if (performance.now() < end) requestAnimationFrame(() => setTimeout(check));
+          else resolve({ shown, bad });
+        };
+        const hero = document.getElementById("top")!;
+        window.scrollTo({ top: f * (hero.offsetHeight - innerHeight), behavior: "instant" });
+        requestAnimationFrame(() => setTimeout(check));
+      }),
+    BRAIN,
+  );
+  expect(shown, "the hotspots never faded in").toBeGreaterThan(0);
+  expect(bad).toEqual([]);
+  await expect(hotspotNav(page).getByRole("link")).toHaveText(hotspots, { useInnerText: true });
+});
+
 test("clicking a brain hotspot scrolls to its section without a hash", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   for (const [label, id] of [
@@ -471,6 +505,43 @@ test("the body bubble cycles only with more than one greeting", { tag: "@heavy" 
   const kept = bubbleKept(page, text);
   await bubble(page).dispatchEvent("click");
   expect(await kept).toBe(true);
+});
+
+// The "tap / click for another" hint, in either wording (only one shows, by the kind of pointer).
+const hint = (page: Page) => bubble(page).getByText(/^(Tap|Click) for another$/);
+
+test("a list with more than one message hints that the bubble shows another, until any bubble has been cycled once", { tag: "@heavy" }, async ({ page, isMobile }) => {
+  const [word, other] = isMobile ? ["Tap", "Click"] : ["Click", "Tap"];
+  const expectHint = async (shown: boolean) => {
+    if (!shown) return expect(hint(page)).toHaveCount(0);
+    await expect(bubble(page).getByText(`${word} for another`, { exact: true })).toBeVisible();
+    await expect(bubble(page).getByText(`${other} for another`, { exact: true })).toBeHidden();
+  };
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  await expectHint(greetings.length > 1);
+
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expectHint(portraitFacts.length > 1);
+  if (portraitFacts.length > 1) await expect(bubble(page).getByRole("button")).toHaveAccessibleName((await said(page).textContent())!);
+
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  const fact = await expectCitedBrainFact(page);
+  if (brainFacts.length < 2) return expectHint(false);
+  await expectHint(true);
+  // Under the source line.
+  const [source, line] = await Promise.all([bubble(page).getByRole("link").boundingBox(), bubble(page).getByText(`${word} for another`).boundingBox()]);
+  expect(line!.y).toBeGreaterThanOrEqual(source!.y + source!.height);
+
+  // One click teaches it: gone in this bubble and in the other stage's.
+  await clickBubble(page);
+  await expect(said(page)).not.toHaveText(fact!);
+  await expectHint(false);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expectHint(false);
 });
 
 test.describe("reduced motion", { tag: "@heavy" }, () => {

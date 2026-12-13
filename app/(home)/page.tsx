@@ -15,9 +15,9 @@ import Contact from "@/components/Contact";
 import { ConfusionMatrix, TrainingCurves } from "@/components/ResultFigures";
 import { models } from "@/lib/models";
 import HeroStage from "@/components/home/HeroStage";
-import StatsRow, { StatsSource } from "@/components/home/StatsRow";
+import StatsRow, { ProblemSources } from "@/components/home/StatsRow";
 import useActiveSection from "@/components/home/useActiveSection";
-import { description, elusiveness, facts, mission, team, teamIntro } from "@/components/home/content";
+import { dedication, description, elusiveness, facts, mission, team, teamIntro } from "@/components/home/content";
 
 const sections = [
   { id: "problem", label: "The problem" },
@@ -89,12 +89,15 @@ export default function Home() {
               ))}
             </div>
             <div className="lg:col-span-12">
+              <p className="mt-6 text-sm text-muted-foreground">
+                Brain and central nervous system cancer, worldwide. The last figure is from a UK survey.
+              </p>
               <StatsRow
-                className="mt-6 gap-x-6 gap-y-10"
+                className="mt-4 gap-x-6 gap-y-10"
                 itemClassName="border-t border-foreground/15 pt-5"
                 valueClassName="font-heading text-4xl font-semibold sm:text-6xl"
               />
-              <StatsSource className="mt-8" />
+              <ProblemSources className="mt-8" />
             </div>
           </div>
         </section>
@@ -174,6 +177,7 @@ export default function Home() {
             <p className={eyebrow}>About us</p>
             <h2 className={h2}>Two brothers, one passion</h2>
             <p className={lead}>{teamIntro}</p>
+            <p className={cn(lead, "mt-4")}>{dedication}</p>
             <div className="mt-12 grid gap-10 md:grid-cols-2">
               {team.map((t) => (
                 <article key={t.name} className="grid grid-cols-[7rem_1fr] gap-5 sm:grid-cols-[10rem_1fr]">

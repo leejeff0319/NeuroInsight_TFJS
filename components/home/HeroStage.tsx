@@ -185,7 +185,11 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
               data-hot={hot === h.id || undefined}
               onPointerEnter={() => setHot(h.id)}
               onPointerLeave={() => setHot(null)}
-              className="group pointer-events-auto absolute flex h-10 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-background/90 py-1 pr-3.5 pl-2.5 text-sm font-medium whitespace-nowrap text-foreground shadow-md shadow-black/15 transition-[background-color,translate] hover:-translate-y-[calc(50%+2px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-hot:bg-background data-hot:ring-2 data-hot:ring-accent"
+              // In 3D the scene places them (and makes them visible) per frame; hidden until it first has.
+              className={cn(
+                "group pointer-events-auto absolute flex h-10 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-background/90 py-1 pr-3.5 pl-2.5 text-sm font-medium whitespace-nowrap text-foreground shadow-md shadow-black/15 transition-[background-color,translate] hover:-translate-y-[calc(50%+2px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-hot:bg-background data-hot:ring-2 data-hot:ring-accent",
+                !stills && "invisible",
+              )}
             >
               <span aria-hidden className="size-2.5 rounded-full bg-accent ring-4 ring-accent/30" />
               {h.label}

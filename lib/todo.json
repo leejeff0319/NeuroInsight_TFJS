@@ -5,10 +5,12 @@
     "items": [
       {
         "text": "Write a short \"His story\" passage in or near About us",
-        "priority": "high"
+        "priority": "high",
+        "detail": "A couple of sentences in About us: his seemingly unrelated symptoms and the misdiagnosis the family received. Details are in the private notes outside this repo; agree the wording with the family first."
       },
       {
-        "text": "Say who the character is, in one line near the hero or in About us"
+        "text": "Say who the character is, in one line near the hero or in About us",
+        "done": true
       },
       {
         "text": "Confirm the two commented-out portrait facts (the tower he designed, his hometown) and add more fun facts"
@@ -16,25 +18,6 @@
       {
         "text": "Decide whether and how to include his symptoms before diagnosis",
         "detail": "Private notes are kept outside this repo. Needs the family's consent, and a line telling readers to see a doctor about symptoms that worry them."
-      }
-    ]
-  },
-  {
-    "title": "Fix what is wrong today",
-    "items": [
-      {
-        "text": "Show correct tumor names in results",
-        "priority": "high",
-        "detail": "The classifier shows Ganglioma, Paplioma, Ependimoma and Meduloblastoma. Map them to Ganglioglioma, Papilloma, Ependymoma and Medulloblastoma for display without changing the model's class order."
-      },
-      {
-        "text": "Re-source and re-word the statistics in \"The problem\" section",
-        "priority": "high",
-        "detail": "The text calls brain tumor the sixth most common malignancy, but the cited article is about missed head and neck cancers on imaging. Every figure needs a link to the exact page it came from."
-      },
-      {
-        "text": "Double-check every other fact and figure on the site against its source",
-        "detail": "Includes the model facts table (accuracy, test images, epochs, training time) and the \"adult human brain\" wording for the 86 billion neurons study, which counted adult male brains."
       }
     ]
   },
@@ -65,13 +48,17 @@
         "detail": "Replaces the old TensorFlow / PyTorch / FastAI split. Using a different library does nothing; a different architecture or technique does."
       },
       {
-        "text": "Refit the current TensorFlow model, which shows signs of overfitting",
+        "text": "Fix data leakage in the current TensorFlow model, then retrain it",
         "priority": "high",
-        "detail": "Test with sample scans it has never been trained on, so it stops giving 100% confidence answers."
+        "detail": "The evidence points to leakage rather than overfitting: test images are probably not independent of the training images (for example slices of the same scan or patient, or near-duplicates, split at random), which inflates the 99% test accuracy. Rebuild the split by patient or scan, remove duplicates, retrain, and test on scans from a source it has never seen, so it stops giving 100% confidence answers."
       },
       {
-        "text": "Publish new evidence and performance metrics for the refitted model",
-        "detail": "Results on held-out and outside images, per-class precision and recall, a confusion matrix, and how well its confidence matches reality. Then update the figures shown on the site."
+        "text": "Publish new evidence and performance metrics for the retrained model",
+        "detail": "Results on a leak-free test set and on outside images, per-class precision and recall, a confusion matrix, and how well its confidence matches reality. Then update the figures shown on the site. Until then, consider a note beside the 99% figure saying it comes from a split with suspected leakage."
+      },
+      {
+        "text": "Explore a symptom-based model that estimates how likely a brain tumor is",
+        "detail": "Why: our father's symptoms seemed unrelated and he was misdiagnosed before the tumor was found; a model that looks at symptoms together could prompt an earlier scan. Takes a list of symptoms (plus basics such as age) and outputs a likelihood, for example with logistic regression or gradient-boosted trees. Needs a real labelled dataset and published work to follow. Brain tumors are rare, so even a good model will give low probabilities: frame the result as a prompt to see a doctor, not a diagnosis."
       }
     ]
   },
@@ -107,13 +94,18 @@
       },
       {
         "text": "Check long messages on a phone and at tablet sizes after any bubble change",
-        "detail": "Keep brain facts under about 150 characters. At 1024 x 768 the Contact hotspot sits right against the stage dots."
+        "detail": "Keep brain facts under about 150 characters. At 1024 x 768 the Contact hotspot sits right against the stage dots.",
+        "done": true
       }
     ]
   },
   {
     "title": "Before sharing widely",
     "items": [
+      {
+        "text": "Update the About us descriptions and profile pictures",
+        "detail": "Refresh Jeff's and Sean's bios, and replace both photos with current ones (for example each person's LinkedIn profile picture, saved into the public folder). Check the crop on the cards."
+      },
       {
         "text": "Check the dataset licence and credit the dataset on the site"
       },

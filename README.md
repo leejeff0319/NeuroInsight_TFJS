@@ -48,7 +48,6 @@ A prediction bar graph shows up after the analysis of each image! This is a tens
 
 We chose to start with TensorFlow first because it's the machine learning library that we are both most familiar with. We decided to use transfer learning of pretrained models after consulting Dr. Roberto Bonelli (Lowy Medical) about it. It turned out to be a great choice because we saved a lot of time and resources while training our models using Google Colab and Kaggle.
 
-Initially, we were thinking about using the newly updated ResNet50, but ultimately decided to use the EfficientNet model because it was lighter weight and much faster while training. Since we were only starting with a prototype, we judged that it would be sufficient for now. You can check out our source code in the "Code" section! But here are the results to our model.
 </span>
 ## <div id="tensorflow">4. TensorFlow</span>
 ### Why EfficientNet?

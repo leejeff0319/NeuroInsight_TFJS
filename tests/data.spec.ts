@@ -39,6 +39,15 @@ test("six sample scans exist in public/samples and are labelled with model class
   }
 });
 
+test("class names are spelled correctly, unique, end with Normal, and match the results tables", () => {
+  expect(new Set(classNames).size).toBe(15);
+  expect(classNames.at(-1)).toBe("Normal");
+  expect(classNames).toEqual([...classes]);
+  for (const typo of ["Ependimoma", "Ganglioma", "Meduloblastoma", "Paplioma"]) {
+    expect([...classNames, ...classes], typo).not.toContain(typo);
+  }
+});
+
 test("the hero character GLB has Idle and Wave animations, both eyes and the five brain regions", () => {
   const glb = readFileSync(path.join(publicDir, "hero/character.glb"));
   expect(glb.toString("ascii", 0, 4)).toBe("glTF");
