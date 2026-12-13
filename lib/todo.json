@@ -25,7 +25,8 @@
       {
         "text": "Show correct tumor names in results",
         "priority": "high",
-        "detail": "The classifier shows Ganglioma, Paplioma, Ependimoma and Meduloblastoma. Map them to Ganglioglioma, Papilloma, Ependymoma and Medulloblastoma for display without changing the model's class order."
+        "detail": "The classifier shows Ganglioma, Paplioma, Ependimoma and Meduloblastoma. Map them to Ganglioglioma, Papilloma, Ependymoma and Medulloblastoma for display without changing the model's class order.",
+        "done": true
       },
       {
         "text": "Re-source and re-word the statistics in \"The problem\" section",

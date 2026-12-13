@@ -321,6 +321,7 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
       for (const m of items) {
         m.el.style.left = `${m.x}px`;
         m.el.style.top = `${m.y}px`;
+        m.el.style.visibility = "visible";
       }
       spots = items;
     }

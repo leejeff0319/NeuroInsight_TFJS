@@ -216,6 +216,40 @@ test("brain hotspots are hidden in body and portrait, then all five show, are 40
   }
 });
 
+test("after an instant jump to the brain, no hotspot is ever shown before the scene has placed it", { tag: "@heavy" }, async ({ page }) => {
+  await openHome(page);
+  // Jumps to the brain and, after every painted frame for 1.5 s, records any hotspot that shows
+  // (visible, its wrapper not transparent) while off screen, as an unplaced one sits at the top-left.
+  const { shown, bad } = await page.evaluate(
+    (f) =>
+      new Promise<{ shown: number; bad: string[] }>((resolve) => {
+        const nav = document.querySelector('nav[aria-label="Brain regions"]')!;
+        const bad: string[] = [];
+        let shown = 0;
+        const end = performance.now() + 1500;
+        const check = () => {
+          if (Number(getComputedStyle(nav.parentElement!).opacity) > 0) {
+            shown++;
+            for (const a of nav.querySelectorAll("a")) {
+              const r = a.getBoundingClientRect();
+              const off = r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight;
+              if (off && getComputedStyle(a).visibility === "visible") bad.push(`${a.textContent} at ${r.x},${r.y}`);
+            }
+          }
+          if (performance.now() < end) requestAnimationFrame(() => setTimeout(check));
+          else resolve({ shown, bad });
+        };
+        const hero = document.getElementById("top")!;
+        window.scrollTo({ top: f * (hero.offsetHeight - innerHeight), behavior: "instant" });
+        requestAnimationFrame(() => setTimeout(check));
+      }),
+    BRAIN,
+  );
+  expect(shown, "the hotspots never faded in").toBeGreaterThan(0);
+  expect(bad).toEqual([]);
+  await expect(hotspotNav(page).getByRole("link")).toHaveText(hotspots, { useInnerText: true });
+});
+
 test("clicking a brain hotspot scrolls to its section without a hash", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   for (const [label, id] of [
