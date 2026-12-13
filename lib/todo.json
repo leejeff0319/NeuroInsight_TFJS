@@ -84,13 +84,16 @@
     "title": "Hero polish",
     "items": [
       {
-        "text": "Move the portrait and brain headings closer to the character, and tighten the title gap"
+        "text": "Move the portrait and brain headings closer to the character, and tighten the title gap",
+        "done": true
       },
       {
-        "text": "On phones, stop the speech bubble covering his chest"
+        "text": "On phones, stop the speech bubble covering his chest",
+        "done": true
       },
       {
-        "text": "Add a small hint that the speech bubble can be tapped for another message"
+        "text": "Add a small hint that the speech bubble can be tapped for another message",
+        "done": true
       },
       {
         "text": "Check long messages on a phone and at tablet sizes after any bubble change",

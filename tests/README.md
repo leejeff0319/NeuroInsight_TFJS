@@ -56,14 +56,19 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   numbers in a row of tiles top-aligned, the Sources line, the models section links, the About dedication naming the hero character, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
-  scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his
+  scroll to their section), hero copy per stage and where it sits on wide screens (About me close left of
+  his head, Explore on the page's content edge with the brain just right of it and within the content
+  width), the hello wave (on a phone he stands at full size, as unshifted at a tablet size, and once idle is fully
+  on screen; the wave may leave the left edge), eyes following the pointer, his
   speech bubble (greeting, portrait fact and a cited brain fact per stage, picked by `Math.random`;
   the brain fact only with the hotspots and never without its source; on screen and clear of the
   title, nav, dots and hotspots with the longest and shortest fact, and with a long message on a
-  phone and at tablet sizes; never blocking clicks on the
+  phone and at tablet sizes (with the brain fact whose source wraps the most); on a phone beside his head when greeting and just above the stage dots,
+  under his collar, for the portrait; placed in whole pixels and not restyled every frame while he
+  idles; never blocking clicks on the
   hotspots, its source or him; a click or Enter on it shows another message from the same list, none
   repeated until all are seen, a single greeting staying put; a "Tap/Click for another" hint until the
-  first such click), reduced
+  first such click, left out of the Explore bubble below desktop width), reduced
   motion, the still-image fallback without WebGL, and three.js not loading on other pages.
 - `classifier.spec.ts`: the MRI classifier on `/` and `/approach/TensorFlow`: no model download on
   open, every sample scan predicted as its known label (desktop: all six; mobile: one), progress

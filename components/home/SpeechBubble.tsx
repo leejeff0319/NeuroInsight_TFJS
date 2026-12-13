@@ -101,7 +101,7 @@ export default function SpeechBubble({
               </p>
             )}
             {canCycle && !taught && (
-              <p aria-hidden className="text-xs text-muted-foreground">
+              <p aria-hidden className={cn("text-xs text-muted-foreground", say === "brain" && "hidden xl:block")}>
                 <span className="pointer-fine:hidden">Tap for another</span>
                 <span className="hidden pointer-fine:inline">Click for another</span>
               </p>

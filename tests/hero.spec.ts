@@ -97,6 +97,64 @@ async function expectBubbleClear(page: Page, withHotspots: boolean) {
     .toBe("clear");
 }
 
+// Waits out the hello wave (it starts 0.5 s after the scene is ready: call this right after openHome).
+async function waveDone(page: Page) {
+  const anim = page.locator("#top [data-anim]");
+  await expect(anim).toHaveAttribute("data-anim", "wave");
+  await expect(anim).toHaveAttribute("data-anim", "idle");
+}
+
+// Bounds of the pixels in a box of a screenshot that are drawn (differ from bg, by default the screenshot's
+// pixel at 1,1, the page background) or, with "skin", that are skin-coloured; null if there are none.
+type Box = { x0: number; y0: number; x1: number; y1: number };
+const pixels = (page: Page, png: Buffer, box: Box, kind: "drawn" | "skin" = "drawn", bg?: number[]) =>
+  page.evaluate(
+    async ([b64, box, kind, bg]) => {
+      const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const g = new OffscreenCanvas(bmp.width, bmp.height).getContext("2d")!;
+      g.drawImage(bmp, 0, 0);
+      const d = g.getImageData(0, 0, bmp.width, bmp.height).data;
+      const ref = bg ?? [...d.slice(4 * (bmp.width + 1), 4 * (bmp.width + 1) + 3)];
+      let out: Box | null = null;
+      for (let y = Math.max(0, Math.round(box.y0)); y < Math.min(bmp.height, Math.round(box.y1)); y++) {
+        for (let x = Math.max(0, Math.round(box.x0)); x < Math.min(bmp.width, Math.round(box.x1)); x++) {
+          const [r, gr, b] = d.slice(4 * (y * bmp.width + x), 4 * (y * bmp.width + x) + 3);
+          const hit = kind === "skin" ? r > 150 && r > gr && r - b > 40 : Math.abs(r - ref[0]) + Math.abs(gr - ref[1]) + Math.abs(b - ref[2]) > 40;
+          if (hit) out = out ? { x0: Math.min(out.x0, x), y0: Math.min(out.y0, y), x1: Math.max(out.x1, x), y1: Math.max(out.y1, y) } : { x0: x, y0: y, x1: x, y1: y };
+        }
+      }
+      return out;
+    },
+    [png.toString("base64"), box, kind, bg] as const,
+  );
+// A screenshot of the scene alone: the bubble, title copy and hotspots hidden for it (without changing any
+// layout the scene measures; the hotspots by their wrapper's opacity, as the scene sets their visibility).
+async function sceneShot(page: Page) {
+  const show = (on: boolean) =>
+    page.evaluate((on) => {
+      document.querySelectorAll<HTMLElement>('[data-testid="speech-bubble"], [data-hero-copy]').forEach((e) => (e.style.visibility = on ? "" : "hidden"));
+      document.querySelector<HTMLElement>('nav[aria-label="Brain regions"]')!.style.opacity = on ? "" : "0";
+    }, on);
+  await show(false);
+  const png = await page.screenshot({ animations: "allow" });
+  await show(true);
+  return png;
+}
+// The text of the current title block: where its glyphs are (a line rarely fills the block).
+const titleText = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.querySelector("[data-hero-copy]:not([inert])")!;
+    const range = document.createRange();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    while (walk.nextNode()) {
+      if (!walk.currentNode.textContent?.trim()) continue;
+      range.selectNodeContents(walk.currentNode);
+      for (const r of range.getClientRects()) Object.assign(box, { x0: Math.min(box.x0, r.left), y0: Math.min(box.y0, r.top), x1: Math.max(box.x1, r.right), y1: Math.max(box.y1, r.bottom) });
+    }
+    return box;
+  });
+
 test("3D canvas appears, the model loads and the placeholder goes away", { tag: "@heavy" }, async ({ page }) => {
   const errors = trackErrors(page);
   const glb = page.waitForResponse((r) => r.url().endsWith("/hero/character.glb"));
@@ -138,7 +196,7 @@ test("scrolling moves body -> portrait -> brain, the brain holds one viewport, a
   await expect.poll(() => hotspotsShown(page)).toBe(false);
 });
 
-test("the portrait holds for about 0.75 viewports of scrolling, still and with its bubble fully shown", { tag: "@heavy" }, async ({ page }) => {
+test("the portrait holds for about 0.75 viewports of scrolling, still and with its bubble fully shown", { tag: "@heavy" }, async ({ page }, testInfo) => {
   await openHome(page);
   const hold = await page.evaluate(
     ([from, to]) => ((to - from) * (document.getElementById("top")!.offsetHeight - innerHeight)) / innerHeight,
@@ -146,21 +204,33 @@ test("the portrait holds for about 0.75 viewports of scrolling, still and with i
   );
   expect(hold).toBeGreaterThanOrEqual(0.65);
   expect(hold).toBeLessThanOrEqual(0.85);
-  // The bubble follows his mouth: still through the hold (bar his idle sway, under 30 px), moving before it.
+  // The bubble is fully shown and keeps its place through the hold (bar his idle sway, under 30 px). The
+  // picture holds too: just before the hold, with the camera still moving, it differs from the hold's start far
+  // more than anything during the hold does (on a phone the bubble is pinned above the dots, so it cannot
+  // show the camera moving).
   const bubbleAt = async () => {
     await expect(stage(page)).toHaveAttribute("data-stage", "portrait");
     await expect(said(page)).toHaveText(oneOf(portraitFacts));
     await expect.poll(() => bubble(page).evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.95);
     return (await bubble(page).boundingBox())!.y;
   };
+  const shot = () => page.screenshot({ animations: "allow" });
+  await waveDone(page);
   await scrollHero(page, PORTRAIT);
   const y = await bubbleAt();
+  const start = await shot();
+  let held = 0;
   for (let i = 1; i <= 4; i++) {
     await scrollHero(page, PORTRAIT + ((PORTRAIT_END - PORTRAIT) * i) / 4);
     expect(Math.abs((await bubbleAt()) - y), `step ${i}`).toBeLessThan(30);
+    held = Math.max(held, await pixelDiff(page, start, await shot()));
   }
   await scrollHero(page, PORTRAIT - 30 / SCROLL_VH);
-  await expect.poll(async () => Math.abs((await bubbleAt()) - y)).toBeGreaterThan(60);
+  await bubbleAt();
+  const moving = await pixelDiff(page, start, await shot());
+  testInfo.annotations.push({ type: "pixel diff", description: `hold at most ${held.toFixed(4)}, before it ${moving.toFixed(4)}` });
+  expect(moving).toBeGreaterThan(0.1);
+  expect(held).toBeLessThan(moving / 3);
 });
 
 test(`stage dots scroll to portrait and brain and mark the selected dot; ${stageDots.body} returns to the top`, { tag: "@heavy" }, async ({ page }) => {
@@ -365,9 +435,150 @@ test("on a phone a long greeting and a long portrait fact keep the bubble on scr
   await expectBubbleClear(page, false);
 });
 
+test("on a phone he stands at full size, fully on screen once idle, and the greeting bubble sits beside his head", { tag: "@heavy" }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await waveDone(page);
+  // What the scene draws between the title and the dots (him, standing), and his height as a share of that room.
+  const figure = async () => {
+    const { title, dots } = await page.evaluate(() => ({
+      title: Math.max(...[...document.querySelectorAll("[data-hero-copy]:not([inert]) > *")].map((e) => e.getBoundingClientRect().bottom)),
+      dots: document.querySelector('[aria-label="Scene stage"]')!.getBoundingClientRect().top,
+    }));
+    const scene = await sceneShot(page);
+    const him = (await pixels(page, scene, { x0: 0, y0: title + 1, x1: page.viewportSize()!.width, y1: dots - 1 }))!;
+    return { scene, him, share: (him.y1 - him.y0) / (dots - title) };
+  };
+
+  // Beside his head: the bubble's left edge right of his head, and level with it. His head is the top of
+  // what is drawn below the title (he stands with his hands down now).
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  await expect.poll(() => bubble(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  const b = (await bubble(page).boundingBox())!;
+  const { scene, him, share } = await figure();
+  const head = (await pixels(page, scene, { x0: 0, y0: him.y0, x1: 390, y1: him.y0 + 30 }))!;
+  expect(b.x).toBeGreaterThan(head.x1);
+  expect(b.y).toBeLessThan(head.y1);
+  expect(b.y + b.height).toBeGreaterThan(head.y0);
+  // Once idle all of him is on screen (only the wave reaches past the left edge): his figure down to his
+  // shins (below that his shadow on the floor spreads wider).
+  const body = (await pixels(page, scene, { x0: 0, y0: him.y0, x1: 390, y1: him.y0 + 0.9 * (him.y1 - him.y0) }))!;
+  expect(body.x0).toBeGreaterThan(0);
+  expect(body.x1).toBeLessThan(389);
+  // Full size: he fills the room as much as at a tablet size, where he stands unshifted in the middle.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect.poll(async () => Math.abs((await figure()).share - share), { message: `phone share ${share.toFixed(3)}` }).toBeLessThan(0.03);
+});
+
+test("on a phone the portrait bubble sits just above the stage dots, below his chin, his collar left in view", { tag: "@heavy" }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await waveDone(page);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expect.poll(() => bubble(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  const { b, dots, tail } = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="speech-bubble"]')!;
+    return {
+      b: el.getBoundingClientRect().toJSON() as DOMRect,
+      dots: document.querySelector('[aria-label="Scene stage"]')!.getBoundingClientRect().top,
+      tail: parseFloat(getComputedStyle(el.parentElement!).getPropertyValue("--tail")),
+    };
+  });
+  expect(await bubble(page).locator("..").getAttribute("data-side")).toBe("below");
+  expect(dots - b.bottom).toBeGreaterThanOrEqual(0);
+  expect(dots - b.bottom).toBeLessThanOrEqual(32);
+  // Pixel proxy for his chin line: the lowest skin-coloured row (chin, neck) around the tail, under his head.
+  // The bubble's top is well below it, leaving his collar in view.
+  const x = b.x + tail;
+  const skin = (await pixels(page, await sceneShot(page), { x0: x - 40, y0: b.y - 250, x1: x + 40, y1: b.y }, "skin"))!;
+  expect(b.y - skin.y1).toBeGreaterThanOrEqual(24);
+});
+
+test("on wide screens the About me title ends close left of his head and Explore starts on the page's content edge, the brain just right of it", { tag: "@heavy" }, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openHome(page);
+  await waveDone(page);
+  for (const [width, height] of [
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    const at = `at ${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await scrollToY(page, 0);
+    await expect(stage(page)).toHaveAttribute("data-stage", "body");
+    // Welcome: where its own layout puts it (right edge 0.37 body-frame heights plus 0.5rem left of the middle).
+    const welcome = (await heroCopy(page).boundingBox())!;
+    expect(Math.abs(welcome.x + welcome.width - (width / 2 - (height - 168) * 0.37 - 8)), at).toBeLessThanOrEqual(1);
+    expect(Math.abs(welcome.y - (80 + (height - 168) * 0.058)), at).toBeLessThanOrEqual(1);
+
+    // About me: between its text and his head (the canvas pixels at the rows the text takes), 24 to 96 px.
+    await scrollHero(page, PORTRAIT);
+    await expect(heroCopy(page).getByRole("heading")).toHaveText("A closer look");
+    await expect.poll(() => heroCopy(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    let text = await titleText(page);
+    const head = (await pixels(page, await sceneShot(page), { x0: text.x1 + 1, y0: text.y0, x1: width, y1: text.y1 }))!;
+    expect(head.x0 - text.x1, at).toBeGreaterThanOrEqual(24);
+    expect(head.x0 - text.x1, at).toBeLessThanOrEqual(96);
+
+    // Explore: its heading on the first section heading's left edge; the brain and its hotspots 24 to 140 px
+    // right of its text, and the brain within the page's content width.
+    await scrollHero(page, BRAIN);
+    await expect.poll(() => hotspotsShown(page)).toBe(true);
+    await expect(heroCopy(page).getByRole("heading")).toHaveText("Pick where to go");
+    await expect.poll(() => heroCopy(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    const [h, section] = await Promise.all([heroCopy(page).getByRole("heading").boundingBox(), page.locator("#problem h2").boundingBox()]);
+    expect(Math.abs(h!.x - section!.x), at).toBeLessThanOrEqual(2);
+    text = await titleText(page);
+    const spots = await hotspotNav(page).getByRole("link").evaluateAll((els) => els.map((a) => a.getBoundingClientRect().left));
+    const brain = (await pixels(page, await sceneShot(page), { x0: text.x1 + 1, y0: 90, x1: width, y1: height - 90 }))!;
+    const gap = Math.min(brain.x0, ...spots) - text.x1;
+    expect(gap, at).toBeGreaterThanOrEqual(24);
+    expect(gap, at).toBeLessThanOrEqual(140);
+    expect(brain.x1, at).toBeLessThanOrEqual(width - section!.x + 4);
+  }
+});
+
+test("the scene writes whole-pixel positions, and only when they change: the idle bubble is not restyled every frame", { tag: "@heavy" }, async ({ page }) => {
+  await openHome(page);
+  await waveDone(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  // Style (and other attribute) writes on the bubble's wrapper over one second while he idles.
+  const writes = await bubble(page)
+    .locator("..")
+    .evaluate(
+      (el) =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const mo = new MutationObserver((records) => (n += records.length));
+          mo.observe(el, { attributes: true });
+          setTimeout(() => {
+            mo.disconnect();
+            resolve(n);
+          }, 1000);
+        }),
+    );
+  expect(writes).toBeLessThan(20);
+  const whole = (s: string) => [...s.matchAll(/-?[\d.]+px/g)].every((m) => Number.isInteger(parseFloat(m[0])));
+  const wrapper = await bubble(page).locator("..").evaluate((el) => [el.style.transform, el.style.getPropertyValue("--tail")]);
+  expect(wrapper[0]).toMatch(/^translate\(/);
+  expect(wrapper.every(whole), wrapper.join(" ")).toBe(true);
+
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  const spots = await hotspotNav(page).getByRole("link").evaluateAll((els) => els.map((a) => (a as HTMLElement).style.transform));
+  for (const s of spots) {
+    expect(s).toMatch(/^translate\(/);
+    expect(whole(s), s).toBe(true);
+  }
+});
+
 // Regression: at tablet widths the brain bubble was held to 384 px, found no room above the brain and
 // covered hotspots.
 test("at tablet sizes a long message keeps the bubble clear of the title, nav, dots and hotspots in every stage", { tag: "@heavy" }, async ({ page }) => {
+  // The brain fact whose source line wraps the most (the tallest bubble), so the worst case is checked every run.
+  await pickEntry(page, 2, brainFacts.length);
   await openHome(page);
   for (const size of [
     { width: 768, height: 1024 },
@@ -530,10 +741,15 @@ test("a list with more than one message hints that the bubble shows another, unt
   await expect.poll(() => hotspotsShown(page)).toBe(true);
   const fact = await expectCitedBrainFact(page);
   if (brainFacts.length < 2) return expectHint(false);
-  await expectHint(true);
-  // Under the source line.
-  const [source, line] = await Promise.all([bubble(page).getByRole("link").boundingBox(), bubble(page).getByText(`${word} for another`).boundingBox()]);
-  expect(line!.y).toBeGreaterThanOrEqual(source!.y + source!.height);
+  if (isMobile) {
+    // Below desktop width the Explore bubble leaves the hint out (it would reach the dots and hotspots).
+    await expect(bubble(page).getByText(`${word} for another`, { exact: true })).toBeHidden();
+  } else {
+    await expectHint(true);
+    // Under the source line.
+    const [source, line] = await Promise.all([bubble(page).getByRole("link").boundingBox(), bubble(page).getByText(`${word} for another`).boundingBox()]);
+    expect(line!.y).toBeGreaterThanOrEqual(source!.y + source!.height);
+  }
 
   // One click teaches it: gone in this bubble and in the other stage's.
   await clickBubble(page);
@@ -542,6 +758,19 @@ test("a list with more than one message hints that the bubble shows another, unt
   await scrollHero(page, PORTRAIT);
   await expect(said(page)).toHaveText(oneOf(portraitFacts));
   await expectHint(false);
+});
+
+test("below desktop width the Explore bubble leaves out the hint, while Welcome keeps it", { tag: "@heavy" }, async ({ page, isMobile }) => {
+  const line = () => bubble(page).getByText(`${isMobile ? "Tap" : "Click"} for another`, { exact: true });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  if (greetings.length > 1) await expect(line()).toBeVisible();
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  await expectCitedBrainFact(page);
+  if (brainFacts.length > 1) await expect(line()).toHaveCount(1);
+  await expect(line()).toBeHidden();
 });
 
 test.describe("reduced motion", { tag: "@heavy" }, () => {
