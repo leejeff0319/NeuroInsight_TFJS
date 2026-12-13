@@ -37,6 +37,9 @@ next-env.d.ts
 
 # models for now
 *.h5
+# claude code scratch worktrees
+/.claude/worktrees/
+
 # playwright
 /test-results/
 /playwright-report/

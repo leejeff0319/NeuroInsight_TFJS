@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import NextImage from "next/image";
 import type * as TF from "@tensorflow/tfjs";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
@@ -9,11 +9,12 @@ import { toast } from "sonner";
 import { InfoIcon, Loader2Icon, UploadIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Input } from "@/components/ui/input";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
-import { classNames, samples, type Sample } from "@/lib/samples";
+import { classInfo, classNames, samples, type Sample } from "@/lib/samples";
 
 // TensorFlow.js is imported on demand so it is not part of the page's initial JavaScript.
 // The promise is kept for the life of the page so the custom layer is registered only once.
@@ -52,7 +53,35 @@ const loadTf = (): Promise<typeof TF> => {
 	return tfPromise;
 };
 
-type LoadedModel = { tf: typeof TF; model: TF.LayersModel };
+type LoadedModel = { tf: typeof TF; model: TF.LayersModel; cam: { model: TF.LayersModel; kernel: TF.Tensor } | null };
+
+const buildCam = (tf: typeof TF, model: TF.LayersModel): LoadedModel["cam"] => {
+	const layers = model.layers;
+	const pool = layers.findIndex((l) => l.getClassName() === "GlobalAveragePooling2D");
+	const dense = layers[layers.length - 1];
+	if (pool < 0 || dense.getClassName() !== "Dense") return null;
+	if (!layers.slice(pool + 1, -1).every((l) => l.getClassName() === "Dropout")) return null;
+	return {
+		model: tf.model({ inputs: model.inputs, outputs: [layers[pool].input as TF.SymbolicTensor, model.outputs[0]] }),
+		kernel: dense.getWeights()[0],
+	};
+};
+
+const MODEL_CACHE = "neuroq-model-1"; // bump when the model files change
+const cachedFetch: typeof fetch = async (input, init) => {
+	if (!("caches" in globalThis)) return fetch(input, init);
+	const request = new Request(input, init);
+	// Any cache failure (quota, private mode) falls back to the plain network response.
+	let cache: Cache | undefined;
+	try {
+		cache = await caches.open(MODEL_CACHE);
+		const hit = await cache.match(request);
+		if (hit) return hit;
+	} catch {}
+	const res = await fetch(request);
+	if (res.ok && cache) await cache.put(request, res.clone()).catch(() => {});
+	return res;
+};
 
 const TensorFlowJS: React.FC = () => {
 	const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -64,6 +93,9 @@ const TensorFlowJS: React.FC = () => {
 	const [modelStatus, setModelStatus] = useState<"idle" | "loading" | "ready" | "failed">("idle");
 	const [progress, setProgress] = useState(0);
 	const [analyzing, setAnalyzing] = useState(false);
+	const [heatmap, setHeatmap] = useState<Float32Array | null>(null); // 224x224, 0..1
+	const [showHeatmap, setShowHeatmap] = useState(false);
+	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const modelRef = useRef<Promise<LoadedModel | null> | null>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -76,10 +108,11 @@ const TensorFlowJS: React.FC = () => {
 			const tf = await loadTf();
 			const loadedModel = await tf.loadLayersModel("/TensorFlowModel/model_saved/1/model1/model.json", {
 				onProgress: (fraction) => setProgress(Math.round(fraction * 100)),
+				fetchFunc: cachedFetch,
 			});
 			console.log("Model loaded:", loadedModel.summary());
 			setModelStatus("ready");
-			return { tf, model: loadedModel };
+			return { tf, model: loadedModel, cam: buildCam(tf, loadedModel) };
 		})().catch((error) => {
 			console.error("Failed to load model:", error);
 			modelRef.current = null;
@@ -96,8 +129,18 @@ const TensorFlowJS: React.FC = () => {
 		setPreviewUrl(file ? URL.createObjectURL(file) : null);
 		setSelectedSample(sample);
 		setKnownLabel(null);
+		setHeatmap(null);
 		if (file) loadModel();
 	};
+
+	// One warm hue; alpha follows the map (max about 0.6) so the scan stays readable underneath.
+	useEffect(() => {
+		const ctx = canvasRef.current?.getContext("2d");
+		if (!ctx || !heatmap) return;
+		const image = ctx.createImageData(224, 224);
+		heatmap.forEach((v, i) => image.data.set([255, 80, 20, v * 153], i * 4));
+		ctx.putImageData(image, 0, 0);
+	}, [heatmap]);
 
 	const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
 		const file = event.target.files?.[0];
@@ -173,13 +216,14 @@ const TensorFlowJS: React.FC = () => {
 			// Waits for the download if it is still in flight
 			const loaded = await loadModel();
 			if (!loaded) return;
-			const { tf, model } = loaded;
+			const { tf, model, cam } = loaded;
 
 			// Image preprocessing
 			const tensor = await preprocessImage(selectedFile, tf);
 
-			// Run model
-			const predictions = await model.predict(tensor) as TF.Tensor;
+			// Run model (one pass; with cam it also returns the features entering the pooling layer)
+			const output = (cam?.model ?? model).predict(tensor);
+			const [features, predictions] = Array.isArray(output) ? output : [null, output];
 
 			// Prediction results
 			const result = await predictions.data();
@@ -196,10 +240,19 @@ const TensorFlowJS: React.FC = () => {
 				labels: classNames,
 				values: Array.from(result)
 			});
-	
+
+			// cam = relu(features . kernel[:, class]), scaled to 0..1 and resized to the 224x224 input
+			const map = features && cam ? tf.tidy(() => {
+				const raw = features.mul(cam.kernel.slice([0, classIndex], [-1, 1]).reshape([-1])).sum(-1, true).relu();
+				const max = raw.max().dataSync()[0];
+				return max > 0 ? tf.image.resizeBilinear(raw.div(max) as TF.Tensor4D, [224, 224]).dataSync() as Float32Array : undefined;
+			}) : undefined;
+			setHeatmap(map ?? null);
+
 			// Reset model
 			tensor.dispose();
 			predictions.dispose();
+			features?.dispose();
 
 		} catch (error) {
 			console.error("Error processing image", error);
@@ -226,11 +279,11 @@ const TensorFlowJS: React.FC = () => {
 				<CardDescription>
 					{modelStatus === "ready" ? "Model ready." : modelStatus === "loading" ? (
 						<Progress value={progress} className="max-w-sm">
-							<ProgressLabel>Downloading model...</ProgressLabel>
+							<ProgressLabel>Loading model...</ProgressLabel>
 							<ProgressValue />
 						</Progress>
 					) : modelStatus === "failed" ? "The model failed to load. Choose an image or click Analyze to try again." : (
-						"The model (about 54 MB) downloads only when you choose an image. It runs entirely in your browser, and your images never leave your device."
+						"The model (about 54 MB) downloads only when you choose an image. After the first download it is kept on your device. It runs entirely in your browser, and your images never leave your device."
 					)}
 				</CardDescription>
 			</CardHeader>
@@ -277,19 +330,42 @@ const TensorFlowJS: React.FC = () => {
 						/>
 					</div>
 					{previewUrl && (
-						// eslint-disable-next-line @next/next/no-img-element -- local blob preview
-						<img src={previewUrl} alt="Preview" className="max-h-72 w-auto self-start rounded-lg border" />
+						<div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+							<div className="relative self-start">
+								{/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+								<img src={previewUrl} alt="Preview" className="block max-h-72 w-auto rounded-lg border" />
+								{heatmap && (
+									<canvas ref={canvasRef} width={224} height={224} aria-hidden hidden={!showHeatmap} className="pointer-events-none absolute inset-0 size-full rounded-lg" />
+								)}
+							</div>
+							{heatmap && (
+								<div className="flex min-w-0 max-w-prose flex-1 flex-col gap-2">
+									<label className="flex items-center gap-2 self-start text-sm font-medium">
+										<input type="checkbox" checked={showHeatmap} onChange={(e) => setShowHeatmap(e.target.checked)} className="size-4 accent-primary" />
+										Show heatmap
+									</label>
+									<p className="text-xs text-muted-foreground">Highlighted areas influenced this prediction the most. This shows what the model looked at, not where a tumor is.</p>
+								</div>
+							)}
+						</div>
 					)}
 					<div className="flex flex-wrap items-center gap-3">
-						<Button type="submit" size="lg" className="h-10 px-5" disabled={analyzing}>
-							{analyzing && <Loader2Icon className="animate-spin" />}
-							Analyze Image
-						</Button>
+						{/* The note opens on hover and keyboard focus only; touch screens rely on the card header. */}
+						<HoverCard>
+							<HoverCardTrigger
+								render={<Button type="submit" size="lg" className="h-10 px-5" disabled={analyzing} />}
+								aria-describedby="model-download-note"
+							>
+								{analyzing && <Loader2Icon className="animate-spin" />}
+								Analyze Image
+								<InfoIcon aria-hidden />
+							</HoverCardTrigger>
+							<HoverCardContent id="model-download-note" align="start">The model is about 54 MB. It downloads the first time you analyze a scan and is kept on your device afterwards.</HoverCardContent>
+						</HoverCard>
 						{analyzing && modelStatus === "loading" && (
 							<span className="text-sm text-muted-foreground">Waiting for the model to load...</span>
 						)}
 					</div>
-					<p className="text-xs text-muted-foreground">The model is about 54 MB and downloads the first time you analyze a scan.</p>
 				</form>
 
 				{top && (
@@ -302,21 +378,51 @@ const TensorFlowJS: React.FC = () => {
 							</p>
 							{knownLabel && <p className="text-sm font-medium">Known label: {knownLabel}</p>}
 						</div>
-						<ChartContainer
-							config={{ value: { label: "Confidence (%)", color: "var(--primary)" } }}
-							className="aspect-auto h-115 w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
-						>
-							<BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
-								<XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-								<YAxis type="category" dataKey="name" width={130} interval={0} />
-								<ChartTooltip content={<ChartTooltipContent />} />
-								<Bar dataKey="value" radius={6}>
-									{chartData.map((d) => (
-										<Cell key={d.name} fill={d === top ? highlight : "var(--color-value)"} fillOpacity={d === top ? 1 : 0.45} />
-									))}
-								</Bar>
-							</BarChart>
-						</ChartContainer>
+						{classInfo[top.name] && (
+							<div className="flex flex-col gap-1">
+								<p className="text-sm text-muted-foreground">
+									<span className="font-medium text-foreground">About {top.name.toLowerCase()}:</span> {classInfo[top.name].text}
+								</p>
+								<p className="text-xs text-muted-foreground">
+									Source:{" "}
+									<a href={classInfo[top.name].url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+										{classInfo[top.name].source}
+									</a>
+								</p>
+							</div>
+						)}
+						<ol aria-label="Top three predictions" className="flex flex-col gap-2">
+							{chartData.slice(0, 3).map((d) => (
+								<li key={d.name} className="grid grid-cols-[minmax(0,9.5rem)_1fr_auto] items-center gap-3 text-sm">
+									<span className="truncate font-medium">{d.name}</span>
+									<div className="h-2 overflow-hidden rounded-full bg-muted">
+										<div
+											className={`h-full rounded-full ${d === top ? "" : "bg-primary/45"}`}
+											style={{ width: `${d.value}%`, backgroundColor: d === top ? highlight : undefined }}
+										/>
+									</div>
+									<span className="w-14 text-right tabular-nums text-muted-foreground">{d.value.toFixed(1)}%</span>
+								</li>
+							))}
+						</ol>
+						<details>
+							<summary className="cursor-pointer text-sm font-medium">All 15 classes</summary>
+							<ChartContainer
+								config={{ value: { label: "Confidence (%)", color: "var(--primary)" } }}
+								className="mt-3 aspect-auto h-115 w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
+							>
+								<BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
+									<XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+									<YAxis type="category" dataKey="name" width={130} interval={0} />
+									<ChartTooltip content={<ChartTooltipContent />} />
+									<Bar dataKey="value" radius={6}>
+										{chartData.map((d) => (
+											<Cell key={d.name} fill={d === top ? highlight : "var(--color-value)"} fillOpacity={d === top ? 1 : 0.45} />
+										))}
+									</Bar>
+								</BarChart>
+							</ChartContainer>
+						</details>
 					</div>
 				)}
 				{!top && prediction && <p className="text-sm text-muted-foreground">{prediction}</p>}

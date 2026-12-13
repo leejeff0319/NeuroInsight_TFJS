@@ -121,12 +121,8 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
           <div className="absolute inset-0 bg-linear-to-b from-background/85 from-15% to-transparent to-45% xl:bg-radial-[ellipse_45%_80%_at_0%_0%] xl:from-0% xl:to-100%" />
         </motion.div>
       ) : (
-        // A soft glow behind him in dark mode keeps the dark suit off the dark page; nothing sits in front.
-        <div
-          role="img"
-          aria-label={stageLabels[shown]}
-          className="absolute inset-0 dark:bg-[radial-gradient(ellipse_35%_50%_at_50%_55%,var(--glow),transparent)]"
-        >
+        // (HeroScene draws a dark-mode glow behind him; nothing sits in front.)
+        <div role="img" aria-label={stageLabels[shown]} className="absolute inset-0">
           {!ready && (
             <div aria-hidden className="absolute inset-x-0 top-[42%] bottom-24 flex animate-pulse flex-col items-center gap-[2%] xl:top-28">
               <div className="aspect-square h-[12%] rounded-full bg-foreground/10" />
@@ -165,7 +161,8 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
           </div>
         </div>
       ) : (
-        <SpeechBubble ref={bubbleEl} say={say} reduce={!!reduce} />
+        // The scene moves it with a transform from the top-left.
+        <SpeechBubble ref={bubbleEl} say={say} reduce={!!reduce} className="top-0 left-0" />
       )}
 
       <motion.div
@@ -185,10 +182,11 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
               data-hot={hot === h.id || undefined}
               onPointerEnter={() => setHot(h.id)}
               onPointerLeave={() => setHot(null)}
-              // In 3D the scene places them (and makes them visible) per frame; hidden until it first has.
+              // In 3D the scene places them with a transform from the top-left (and makes them visible) per frame;
+              // hidden until it first has.
               className={cn(
                 "group pointer-events-auto absolute flex h-10 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-background/90 py-1 pr-3.5 pl-2.5 text-sm font-medium whitespace-nowrap text-foreground shadow-md shadow-black/15 transition-[background-color,translate] hover:-translate-y-[calc(50%+2px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-hot:bg-background data-hot:ring-2 data-hot:ring-accent",
-                !stills && "invisible",
+                !stills && "invisible top-0 left-0",
               )}
             >
               <span aria-hidden className="size-2.5 rounded-full bg-accent ring-4 ring-accent/30" />

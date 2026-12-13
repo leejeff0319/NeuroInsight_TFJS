@@ -63,6 +63,36 @@ const BUBBLE_GAP = 14;
 const BUBBLE_MIN_W = 200;
 const TAIL_UP = 28;
 const PAGE_X = 20;
+// Phones: he stands left of centre at full size so the greeting bubble fits right of his head (part of his
+// hello wave may leave the left screen edge); the portrait is lifted so the bubble can sit under his collar,
+// above the stage dots.
+const PORTRAIT_LIFT = 40;
+// Wide screens: the About me title ends this far left of his head (at the portrait framing), at most this wide,
+// at least this far from the page edge.
+const TITLE_GAP = 56;
+const TITLE_W = 384;
+const TITLE_EDGE = 32;
+const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+
+// Fits a w x h box (yaw = orbit around it) into the free part of the viewport (insets in px).
+function aim(cam: THREE.PerspectiveCamera, target: THREE.Vector3, w: number, h: number, yaw: number, W: number, H: number, top: number, right: number, bottom: number, left: number) {
+  const dist = Math.max(h / 2 / (tan * ((H - top - bottom) / H)), w / 2 / (tan * (W / H) * ((W - left - right) / W)));
+  cam.position.set(target.x + Math.sin(yaw) * dist, target.y, target.z + Math.cos(yaw) * dist);
+  cam.lookAt(target);
+  cam.setViewOffset(W, H, -(left - right) / 2, -(top - bottom) / 2, W, H);
+  cam.updateMatrixWorld();
+}
+
+// Writes a style property only when its value changed, so a still scene does not touch the DOM every frame.
+const written = new WeakMap<HTMLElement, Record<string, string>>();
+const headRests = new WeakMap<THREE.Object3D, THREE.Matrix4>();
+function put(el: HTMLElement, prop: string, value: string) {
+  const last = written.get(el) ?? {};
+  if (last[prop] === value) return;
+  last[prop] = value;
+  written.set(el, last);
+  el.style.setProperty(prop, value);
+}
 
 type Props = {
   p: MotionValue<number>;
@@ -88,7 +118,8 @@ export default function HeroScene(props: Props) {
   }, []);
 
   return (
-    <div ref={ref} className="absolute inset-0">
+    // A soft glow behind him in dark mode keeps the dark suit off the dark page; centred on his framing (--hero-x).
+    <div ref={ref} className="absolute inset-0 dark:bg-[radial-gradient(ellipse_35%_50%_at_var(--hero-x,50%)_55%,var(--glow),transparent)]">
       <Canvas
         flat
         dpr={[1, 2]}
@@ -140,7 +171,14 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
       }),
     ) as Record<HotspotId, { mesh: THREE.Mesh; centre: THREE.Vector3 }>;
     const fadeMats = [...new Set(meshes.map((m) => m.material as THREE.Material))].filter((m) => !isBrain(m));
-    return { head: get("head"), Head: get("Head"), brain: get("Brain"), eyes, regions, fadeMats };
+    // Where the Head sits at rest (bind pose, as first loaded; the cached scene keeps its last pose on a remount),
+    // to place the About me title from a pose that does not sway.
+    if (!headRests.has(scene)) {
+      get("Head").updateWorldMatrix(true, false);
+      headRests.set(scene, get("Head").matrixWorld.clone());
+    }
+    const headRest = headRests.get(scene)!;
+    return { head: get("head"), Head: get("Head"), headRest, brain: get("Brain"), eyes, regions, fadeMats };
   }, [scene]);
 
   // Animation: Idle loops; a one-off Wave says hello first unless reduced motion or already scrolled.
@@ -193,14 +231,71 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
   }, []);
 
   // Where each stage's title copy ends, to keep narrow-screen framing below it (and the brain right of it).
-  const copy = useRef<{ bottom: number; right: number }[]>([]);
+  // On wide screens the About me title is placed here too: its text ends TITLE_GAP left of his head as framed
+  // at the portrait (set once per size, so it holds still while the stages crossfade).
+  const copy = useRef<{ bottom: number; right: number; left: number }[]>([]);
   useEffect(() => {
     const measure = () => {
       const top = box.current?.getBoundingClientRect();
       if (!top) return;
-      copy.current = [...document.querySelectorAll<HTMLElement>("[data-hero-copy]")].map((el) => {
+      const els = [...document.querySelectorAll<HTMLElement>("[data-hero-copy]")];
+      const about = els[1];
+      if (about && top.width >= WIDE) {
+        const [W, H] = [top.width, top.height];
+        const cam = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 50);
+        aim(cam, PORTRAIT.target, PORTRAIT.w, PORTRAIT.h, PORTRAIT.yaw, W, H, NAV_H, SIDE, DOTS_H, SIDE);
+        // Its text's extent (a line rarely fills the block).
+        const text = () => {
+          const range = document.createRange();
+          const walk = document.createTreeWalker(about, NodeFilter.SHOW_TEXT);
+          let [right, y0, y1] = [0, Infinity, 0];
+          while (walk.nextNode()) {
+            if (!walk.currentNode.textContent?.trim()) continue;
+            range.selectNodeContents(walk.currentNode);
+            for (const r of range.getClientRects()) [right, y0, y1] = [Math.max(right, r.right), Math.min(y0, r.top), Math.max(y1, r.bottom)];
+          }
+          return { right: right - about.getBoundingClientRect().left, top: y0 - top.top, bottom: y1 - top.top };
+        };
+        // His head's left edge on screen over the rows the text takes (else anywhere): its triangles' edges
+        // clipped to those rows (low-poly: an edge can reach further left between rows than its ends).
+        const { top: y0, bottom: y1 } = text();
+        rig.Head.updateWorldMatrix(true, true);
+        const rest = rig.headRest.clone().multiply(rig.Head.matrixWorld.clone().invert());
+        const v = new THREE.Vector3();
+        let [inRows, any] = [Infinity, Infinity];
+        const edge = (ax: number, ay: number, bx: number, by: number) => {
+          const at = (y: number) => ax + ((bx - ax) * (y - ay)) / (by - ay);
+          for (const [x, y] of [[ax, ay], [bx, by]]) if (y >= y0 && y <= y1) inRows = Math.min(inRows, x);
+          for (const y of [y0, y1]) if ((ay - y) * (by - y) < 0) inRows = Math.min(inRows, at(y));
+        };
+        rig.Head.traverse((o) => {
+          const g = (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry;
+          if (!g) return;
+          const pos = g.getAttribute("position");
+          const xy: number[] = [];
+          for (let i = 0; i < pos.count; i++) {
+            const s = v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(rest).project(cam);
+            xy.push(((s.x + 1) / 2) * W, ((1 - s.y) / 2) * H);
+            any = Math.min(any, xy[2 * i]);
+          }
+          const n = g.index ? g.index.count : pos.count;
+          const idx = (k: number) => 2 * (g.index ? g.index.getX(k) : k);
+          for (let k = 0; k < n; k += 3) {
+            const [p, q, r] = [idx(k), idx(k + 1), idx(k + 2)];
+            for (const [a, b] of [[p, q], [q, r], [r, p]]) edge(xy[a], xy[a + 1], xy[b], xy[b + 1]);
+          }
+        });
+        const head = Number.isFinite(inRows) ? inRows : any;
+        about.style.setProperty("--title-w", `${Math.round(Math.min(TITLE_W, head - TITLE_GAP - TITLE_EDGE))}px`);
+        about.style.setProperty("--title-x", `${Math.round(Math.max(TITLE_EDGE, head - TITLE_GAP - text().right))}px`);
+      } else if (about) {
+        about.style.removeProperty("--title-w");
+        about.style.removeProperty("--title-x");
+      }
+      copy.current = els.map((el) => {
         const kids = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height > 0);
-        return { bottom: Math.max(...kids.map((r) => r.bottom)) - top.top, right: el.getBoundingClientRect().right - top.left };
+        const r = el.getBoundingClientRect();
+        return { bottom: Math.max(...kids.map((r) => r.bottom)) - top.top, right: r.right - top.left, left: r.left - top.left };
       });
     };
     measure();
@@ -209,7 +304,7 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
     const ro = new ResizeObserver(measure);
     document.querySelectorAll("[data-hero-copy]").forEach((el) => ro.observe(el));
     return () => ro.disconnect();
-  }, [size.width, size.height, box]);
+  }, [size.width, size.height, box, rig]);
 
   const shadow = useMemo(() => {
     const c = document.createElement("canvas");
@@ -281,25 +376,27 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
     const c = copy.current;
     const free = (stage: number) => ({
       top: wide ? NAV_H : Math.max(NAV_H, (c[stage]?.bottom ?? c[0]?.bottom ?? 0) + GAP),
-      left: wide && stage === 2 && c[2] ? c[2].right + GAP * 2 : SIDE,
+      left: wide && stage === 2 && c[2] ? c[2].right + GAP : SIDE,
     });
     const f0 = free(0), f1 = free(1), f2 = free(2);
+    // Narrow screens (body): at full size, his centre as far right as leaves a bubble of BUBBLE_MIN_W right of
+    // his head (on phones that is left of the middle).
+    const fit = Math.min((H - f0.top - DOTS_H) / BODY.h, (W - 2 * SIDE) / BODY.w);
+    const room = W - SIDE - BUBBLE_GAP - BUBBLE_MIN_W - 2;
+    const shift = wide ? 0 : Math.max(0, W / 2 - (room - HEAD_HALF_W * fit));
+    const lift = shift > 0 ? PORTRAIT_LIFT : 0;
+    // Wide screens (brain): right of the title, in a box no wider than the brain's at full height and with a
+    // right margin at least the title's left one (the group stays in the page's content width).
+    const r2 = wide && c[2] ? Math.max(c[2].left, W - f2.left - (BRAIN.w / BRAIN.h) * (H - NAV_H - DOTS_H)) : SIDE;
     const lerp3 = (x: number, y: number, z: number) => THREE.MathUtils.lerp(THREE.MathUtils.lerp(x, y, a), z, b);
-    const top = lerp3(f0.top, f1.top, f2.top);
-    const left = lerp3(f0.left, f1.left, f2.left);
-    const right = SIDE;
-    const bottom = DOTS_H;
+    const top = lerp3(f0.top, f1.top - lift, f2.top);
+    const left = lerp3(f0.left - shift, f1.left, f2.left);
+    const right = lerp3(SIDE + shift, SIDE, r2);
+    const bottom = lerp3(DOTS_H, DOTS_H + lift, DOTS_H);
     const brainAt = rig.brain.getWorldPosition(t.v);
     t.target.lerpVectors(BODY.target, PORTRAIT.target, a).lerp(brainAt, b);
-    const w = lerp3(BODY.w, PORTRAIT.w, BRAIN.w);
-    const h = lerp3(BODY.h, PORTRAIT.h, BRAIN.h);
-    const yaw = lerp3(BODY.yaw, PORTRAIT.yaw, BRAIN.yaw);
-    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const dist = Math.max(h / 2 / (tan * ((H - top - bottom) / H)), w / 2 / (tan * (W / H) * ((W - left - right) / W)));
-    cam.position.set(t.target.x + Math.sin(yaw) * dist, t.target.y, t.target.z + Math.cos(yaw) * dist);
-    cam.lookAt(t.target);
-    cam.setViewOffset(W, H, -(left - right) / 2, -(top - bottom) / 2, W, H);
-    cam.updateMatrixWorld();
+    aim(cam, t.target, lerp3(BODY.w, PORTRAIT.w, BRAIN.w), lerp3(BODY.h, PORTRAIT.h, BRAIN.h), lerp3(BODY.yaw, PORTRAIT.yaw, BRAIN.yaw), W, H, top, right, bottom, left);
+    if (box.current) put(box.current, "--hero-x", `${Math.round((left + W - right) / 2)}px`);
 
     // Hotspots: centred on their regions' screen positions, pushed apart, kept on screen.
     let spots: { x: number; y: number; w: number; h: number }[] = [];
@@ -319,9 +416,8 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
         }
       });
       for (const m of items) {
-        m.el.style.left = `${m.x}px`;
-        m.el.style.top = `${m.y}px`;
-        m.el.style.visibility = "visible";
+        put(m.el, "transform", `translate(${Math.round(m.x)}px, ${Math.round(m.y)}px)`);
+        put(m.el, "visibility", "visible");
       }
       spots = items;
     }
@@ -348,7 +444,8 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
         if (side === "below") {
           const [cx, cy] = px(0, CHIN_Y);
           x = clamp(cx - w * 0.3, SIDE, W - SIDE - w);
-          y = Math.max(Math.min(cy + BUBBLE_GAP, maxTop - h), px(0, UNDER_EYES_Y)[1]);
+          // Pinned just above the stage dots, tail up at his chin.
+          y = Math.max(maxTop - h, px(0, UNDER_EYES_Y)[1]);
           tail = clamp(cx - x, 24, w - 24);
         } else {
           x = side === "right" ? rx + BUBBLE_GAP : lx - BUBBLE_GAP - w;
@@ -395,10 +492,9 @@ function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onRead
           tail = clamp(bx - x, 24, w - 24);
         }
       }
-      el.dataset.side = side;
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
-      el.style.setProperty("--tail", `${tail}px`);
+      if (el.dataset.side !== side) el.dataset.side = side;
+      put(el, "transform", `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
+      put(el, "--tail", `${Math.round(tail)}px`);
     }
   });
 

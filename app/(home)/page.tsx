@@ -322,9 +322,18 @@ function Hero() {
   // Phones and tablets: above him. Wide screens: beside him, ending a gap left of his silhouette and level
   // with his head. The calc mirrors HeroScene's body framing (5rem nav + 5.5rem dots = 10.5rem; 1.9 m
   // frame, his head top 0.11 m below it, his reach to the side while waving about 0.7 m; the width shrinks so it never runs off the left).
+  // Each block has its own wide-screen place (only opacity crossfades between them). About me: where HeroScene
+  // sets it (--title-x/-w, its text ending a gap left of his head as framed there), else (stills) as Welcome.
+  // Explore: on the page's content edge (the wrap's), the brain right of it (stills: as Welcome, --explore-x/-w).
   const overlay = cn(wrap, "pointer-events-none relative pt-20 sm:pt-24 xl:max-w-none");
-  const titleBox =
-    "pointer-events-auto grid max-w-md xl:absolute xl:top-[calc(5rem+(100dvh-10.5rem)*0.058)] xl:right-[calc(50%+(100dvh-10.5rem)*0.37+0.5rem)] xl:w-[min(24rem,calc(50%-(100dvh-10.5rem)*0.37-2.5rem))]";
+  const wideTop = "xl:absolute xl:top-[calc(5rem+(100dvh-10.5rem)*0.058)]";
+  const welcomeX = "xl:right-[calc(50%+(100dvh-10.5rem)*0.37+0.5rem)] xl:w-[min(24rem,calc(50%-(100dvh-10.5rem)*0.37-2.5rem))]";
+  const wideX = [
+    welcomeX,
+    "xl:right-[calc(50%+(100dvh-10.5rem)*0.37+0.5rem)] xl:left-[var(--title-x,auto)] xl:w-[var(--title-w,min(24rem,calc(50%-(100dvh-10.5rem)*0.37-2.5rem)))]",
+    "xl:right-[calc(50%+(100dvh-10.5rem)*0.37+0.5rem)] xl:left-[var(--explore-x,max(2rem,50%-34rem))] xl:w-[var(--explore-w,24rem)]",
+  ];
+  const titleBox = cn("pointer-events-auto grid max-w-md", wideTop, welcomeX);
 
   if (reduce) {
     return (
@@ -340,17 +349,18 @@ function Hero() {
   return (
     <section id="top" ref={ref} className="h-[475vh]">
       <div className="sticky top-0 h-dvh overflow-hidden">
-        <HeroStage progress={p} onStageChange={goTo} hotspotLinks={hotspotLinks} className="absolute inset-0" />
-        <div className={overlay}>
+        <HeroStage progress={p} onStageChange={goTo} hotspotLinks={hotspotLinks} className="peer absolute inset-0" />
+        {/* The stills' brain is centred: there Explore stays where Welcome is. */}
+        <div className={cn(overlay, "peer-data-[scene=stills]:[--explore-x:auto] peer-data-[scene=stills]:[--explore-w:min(24rem,calc(50%-(100dvh-10.5rem)*0.37-2.5rem))]")}>
           {/* Only the current block takes clicks, and only its own height (the speech bubble can sit below it). */}
-          <div className={cn(titleBox, "pointer-events-none")}>
+          <div className="pointer-events-none grid max-w-md xl:contents">
             {blocks.map((b, i) => (
               <motion.div
                 key={i}
                 style={{ opacity: copy[i] }}
                 inert={phase !== i}
                 data-hero-copy
-                className="pointer-events-auto col-start-1 row-start-1 self-start"
+                className={cn("pointer-events-auto col-start-1 row-start-1 self-start", wideTop, wideX[i])}
               >
                 {b}
               </motion.div>

@@ -29,8 +29,8 @@
         "detail": "Redirect their addresses to the matching home section so old links keep working."
       },
       {
-        "text": "Give each model its own page under Models, holding how we built it and the model code",
-        "detail": "One page per model: the paper it follows, the architecture, how we built and trained it, our metrics, the code (key snippets plus a link to the full notebook on GitHub) and a live demo. The home page keeps a short summary that links there."
+        "text": "Put a model picker before Try a scan, so the chosen model drives the Try a scan and Performance sections",
+        "detail": "Models become buttons at the top of that part of the page; picking one loads its classifier and its metrics below. Replace the on-site model code with a link to the code on GitHub."
       }
     ]
   },
@@ -59,6 +59,10 @@
       {
         "text": "Explore a symptom-based model that estimates how likely a brain tumor is",
         "detail": "Why: our father's symptoms seemed unrelated and he was misdiagnosed before the tumor was found; a model that looks at symptoms together could prompt an earlier scan. Takes a list of symptoms (plus basics such as age) and outputs a likelihood, for example with logistic regression or gradient-boosted trees. Needs a real labelled dataset and published work to follow. Brain tumors are rare, so even a good model will give low probabilities: frame the result as a prompt to see a doctor, not a diagnosis."
+      },
+      {
+        "text": "Explore a model that reads CT scans, alongside the MRI model",
+        "detail": "CT is often the first scan a patient gets, so a CT model could be useful earlier than an MRI one. Needs a labelled CT dataset with a licence we can use."
       }
     ]
   },
@@ -66,36 +70,25 @@
     "title": "Classifier experience",
     "items": [
       {
-        "text": "Show the top three predictions with confidence bars"
+        "text": "Show the top three predictions with confidence bars",
+        "done": true
       },
       {
-        "text": "Add a short, cited description of the predicted tumor type"
+        "text": "Add a short, cited description of the predicted tumor type",
+        "done": true
       },
       {
         "text": "Add a heatmap showing which part of the scan drove the prediction (Grad-CAM)",
-        "detail": "The largest item here."
-      },
-      {
-        "text": "Cache the 54 MB model after the first download so return visits are instant"
-      }
-    ]
-  },
-  {
-    "title": "Hero polish",
-    "items": [
-      {
-        "text": "Move the portrait and brain headings closer to the character, and tighten the title gap"
-      },
-      {
-        "text": "On phones, stop the speech bubble covering his chest"
-      },
-      {
-        "text": "Add a small hint that the speech bubble can be tapped for another message"
-      },
-      {
-        "text": "Check long messages on a phone and at tablet sizes after any bubble change",
-        "detail": "Keep brain facts under about 150 characters. At 1024 x 768 the Contact hotspot sits right against the stage dots.",
+        "detail": "The largest item here.",
         "done": true
+      },
+      {
+        "text": "Cache the 54 MB model after the first download so return visits are instant",
+        "done": true
+      },
+      {
+        "text": "When a scan scores above a set confidence for a tumor class, advise the visitor to get checked at a large hospital nearby",
+        "detail": "Applies to every model, current and future. Needs a threshold we can justify, which depends on fixing the data leakage first, and wording that advises a consultation without reading as a diagnosis."
       }
     ]
   },

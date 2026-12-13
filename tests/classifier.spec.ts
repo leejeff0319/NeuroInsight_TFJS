@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { samples } from "../lib/samples";
+import { classInfo, samples } from "../lib/samples";
 
 // The classifier widget on "/" (Try a scan) and on /approach/TensorFlow.
 // Analysing downloads the ~54 MB model from the local server, so those tests get a long timeout.
@@ -38,6 +38,30 @@ for (const url of ["/", "/approach/TensorFlow"]) {
   });
 }
 
+test("the Analyze button shows the model download note on hover and keyboard focus, and still submits", async ({ page, isMobile }) => {
+  await open(page, "/");
+  const note = page.getByText("The model is about 54 MB. It downloads the first time you analyze a scan and is kept on your device afterwards.", { exact: true });
+  const analyze = page.getByRole("button", { name: "Analyze Image" });
+  await expect(note).toBeHidden();
+  if (isMobile) {
+    // Touch screens get no note (the card header says the same); a tap just submits and leaves no popup.
+    await analyze.tap();
+  } else {
+    await analyze.focus();
+    await expect(note).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(note).toBeHidden();
+    await analyze.hover();
+    await expect(note).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(note).toBeHidden();
+    await analyze.click();
+  }
+  // No image chosen, so submitting asks for one.
+  await expect(page.getByText("Please select an image file and ensure the model is loaded", { exact: true })).toBeVisible();
+  if (isMobile) await expect(note).toBeHidden();
+});
+
 test("every sample scan is predicted as its known label (model pipeline regression)", { tag: "@heavy" }, async ({ page, isMobile }) => {
   test.setTimeout(300_000);
   await open(page, "/");
@@ -50,7 +74,7 @@ test("every sample scan is predicted as its known label (model pipeline regressi
   });
   await page.getByRole("button", { name: "Sample scan 1", exact: true }).click();
   await expect(page.getByRole("progressbar")).toBeVisible();
-  await expect(page.getByText("Downloading model...")).toBeVisible();
+  await expect(page.getByText("Loading model...")).toBeVisible();
   release();
   await expect(page.getByText("Model ready.")).toBeVisible({ timeout: 120_000 });
 
@@ -65,6 +89,128 @@ test("/approach/TensorFlow: the same widget analyses a sample", { tag: "@heavy" 
   test.setTimeout(180_000);
   await open(page, "/approach/TensorFlow");
   await analyse(page, 0);
+});
+
+test("the model is kept on the device: after a reload it loads with no network request", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(240_000);
+  const modelRequests = await open(page, "/");
+  await analyse(page, 0);
+  expect(modelRequests.length).toBeGreaterThan(0);
+
+  // From now on any model request that reaches the network is recorded and fails.
+  const firstLoad = modelRequests.length;
+  const blocked: string[] = [];
+  await page.route("**/TensorFlowModel/**", (route) => {
+    blocked.push(route.request().url());
+    return route.abort();
+  });
+  await page.reload();
+  await widget(page).scrollIntoViewIfNeeded();
+  await analyse(page, 0);
+  await expect(page.getByText("Model ready.")).toBeVisible();
+  expect(blocked).toEqual([]);
+  expect(modelRequests.slice(firstLoad)).toEqual([]);
+});
+
+test("the result lists the top three predictions, and the full chart opens on demand", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, "/");
+  await analyse(page, 0);
+
+  const rows = page.getByRole("list", { name: "Top three predictions" }).getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  const parsed = await rows.evaluateAll((els) =>
+    els.map((el) => ({ name: el.children[0].textContent, percent: parseFloat(el.children[2].textContent ?? "") })),
+  );
+  expect(parsed[0].name).toBe(samples[0].label);
+  for (let i = 1; i < 3; i++) expect(parsed[i].percent).toBeLessThanOrEqual(parsed[i - 1].percent);
+  // The headline percent is drawn by NumberFlow in a shadow root, so innerText misses it; the accessibility
+  // tree reads e.g. "paragraph: Meningioma 9 9 . 8 %". Keep only digits and the point.
+  const headline = page.getByText(`Predicted class: ${samples[0].label}`, { exact: true }).locator("..").locator("p").nth(1);
+  const headlinePercent = async () => parseFloat((await headline.ariaSnapshot()).replace(/[^\d.]/g, ""));
+  await expect.poll(headlinePercent).toBeCloseTo(parsed[0].percent, 1);
+
+  const allClasses = page.locator("details").filter({ hasText: "All 15 classes" });
+  await expect(allClasses).not.toHaveAttribute("open");
+  const chart = allClasses.locator(".recharts-wrapper");
+  await expect(chart).toBeHidden();
+  await page.getByText("All 15 classes", { exact: true }).click();
+  await expect(chart).toBeVisible();
+  // One row per class; recharts draws no rectangle for a 0% bar, so count the class labels and check the top bar has width.
+  const labels = chart.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+  await expect(labels).toHaveCount(15);
+  await expect(labels.first()).toHaveText(samples[0].label);
+  expect((await chart.locator(".recharts-bar-rectangle path").first().boundingBox())?.width).toBeGreaterThan(100);
+});
+
+test("the result describes the predicted class with a cited source, and shows nothing for Normal", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, "/");
+  await analyse(page, 0);
+
+  const info = classInfo[samples[0].label];
+  const result = page.getByRole("list", { name: "Top three predictions" }).locator("..");
+  const about = result.getByText(info.text, { exact: false });
+  await expect(about).toBeVisible();
+  await expect(about).toContainText(`About ${samples[0].label.toLowerCase()}:`);
+  // Placed directly under the highlighted prediction block, above the top-three list.
+  const block = about.locator("..");
+  expect(
+    await block.evaluate((el) => [el.previousElementSibling?.textContent?.startsWith("Predicted class:"), el.nextElementSibling?.getAttribute("aria-label")]),
+  ).toEqual([true, "Top three predictions"]);
+  const link = block.getByRole("link", { name: info.source });
+  await expect(link).toHaveAttribute("href", info.url);
+  await expect(link).toHaveAttribute("target", "_blank");
+
+  expect(samples[2].label).toBe("Normal");
+  await analyse(page, 2);
+  await expect(result.getByText(/^About /)).toHaveCount(0);
+  await expect(result.getByText(/^Source:/)).toHaveCount(0);
+  await expect(result.getByRole("link")).toHaveCount(0);
+});
+
+test("a heatmap over the preview is off by default, shows what drove the prediction when turned on, and clears for a new scan", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, "/");
+  await analyse(page, 0);
+
+  const toggle = page.getByRole("checkbox", { name: "Show heatmap" });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByText("Highlighted areas influenced this prediction the most. This shows what the model looked at, not where a tumor is.", { exact: true })).toBeVisible();
+
+  const canvas = page.getByRole("img", { name: "Preview" }).locator("..").locator("canvas");
+  await expect(canvas).toBeHidden();
+  await toggle.check();
+  await expect(canvas).toBeVisible();
+  // Not blank and not uniform: the strongest pixels are well tinted and the weakest under half as strong.
+  // (The map is scaled by its max only, and this model's map is positive everywhere, so no pixel is fully clear.)
+  const alpha = await canvas.evaluate((c: HTMLCanvasElement) => {
+    const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    let min = 255, max = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      min = Math.min(min, data[i]);
+      max = Math.max(max, data[i]);
+    }
+    return { min, max };
+  });
+  expect(alpha.max).toBeGreaterThan(100);
+  expect(alpha.min).toBeLessThan(alpha.max / 2);
+
+  await toggle.uncheck();
+  await expect(canvas).toBeHidden();
+  await toggle.check();
+  await expect(canvas).toBeVisible();
+
+  await page.getByRole("button", { name: "Sample scan 2", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sample scan 2", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(canvas).toHaveCount(0);
+  await expect(toggle).toHaveCount(0);
+  await page.getByRole("button", { name: "Analyze Image" }).click();
+  await expect(page.getByText(`Predicted class: ${samples[1].label}`, { exact: true })).toBeVisible({ timeout: 120_000 });
+  // The visitor's choice to show the map carries over to the next analysis.
+  await expect(toggle).toBeChecked();
+  await expect(canvas).toBeVisible();
 });
 
 test("uploading a file through the file input shows its preview", async ({ page }) => {

@@ -56,18 +56,26 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   numbers in a row of tiles top-aligned, the Sources line, the models section links, the About dedication naming the hero character, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
-  scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his
+  scroll to their section), hero copy per stage and where it sits on wide screens (About me close left of
+  his head, Explore on the page's content edge with the brain just right of it and within the content
+  width), the hello wave (on a phone he stands at full size, as unshifted at a tablet size, and once idle is fully
+  on screen; the wave may leave the left edge), eyes following the pointer, his
   speech bubble (greeting, portrait fact and a cited brain fact per stage, picked by `Math.random`;
   the brain fact only with the hotspots and never without its source; on screen and clear of the
   title, nav, dots and hotspots with the longest and shortest fact, and with a long message on a
-  phone and at tablet sizes; never blocking clicks on the
+  phone and at tablet sizes (with the brain fact whose source wraps the most); on a phone beside his head when greeting and just above the stage dots,
+  under his collar, for the portrait; placed in whole pixels and not restyled every frame while he
+  idles; never blocking clicks on the
   hotspots, its source or him; a click or Enter on it shows another message from the same list, none
   repeated until all are seen, a single greeting staying put; a "Tap/Click for another" hint until the
-  first such click), reduced
+  first such click, left out of the Explore bubble below desktop width), reduced
   motion, the still-image fallback without WebGL, and three.js not loading on other pages.
 - `classifier.spec.ts`: the MRI classifier on `/` and `/approach/TensorFlow`: no model download on
   open, every sample scan predicted as its known label (desktop: all six; mobile: one), progress
-  bar, file upload preview, drag and drop, model download failure and retry, the disclaimer.
+  bar, the top three predictions and the full chart, the cited description of the predicted class
+  (none for Normal), the heatmap over the preview (off by default, shown by its toggle, not blank or uniform,
+  cleared when another scan is chosen, the toggle choice kept for the next analysis), the model download note on the Analyze button
+  (shown on hover and keyboard focus on desktop, never on touch, the button still submits), file upload preview, drag and drop, model download failure and retry, the disclaimer.
 - `pages.spec.ts`: `/about`, `/models`, `/approach`, `/approach/TensorFlow`, `/code`,
   `/code/TensorFlow`, `/contact` (200, Navbar, Footer, one h1, no errors, no overflow), navbar
   links and the mobile drawer, the TensorFlow results page (facts, charts, confusion matrix,
@@ -75,9 +83,9 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   removed `/designs` pages returning 404.
 - `pages.spec.ts` also pins the dev-only `/todo` page (`lib/todo.json`): the production build answers 404.
 - `data.spec.ts`: data without a browser: training results add up, sample scans exist and carry
-  model class names, the hero GLB has its animations, eyes and brain regions, the speech bubble
-  texts (the greeting names Yonghyun Lee, every brain fact cites an https source), and the to-do
-  data file `lib/todo.json` is well formed.
+  model class names, every tumor class has a short cited description (Normal none), the hero GLB
+  has its animations, eyes and brain regions, the speech bubble texts (the greeting names Yonghyun
+  Lee, every brain fact cites an https source), and the to-do data file `lib/todo.json` is well formed.
 - `helpers.ts`: the few functions several specs share.
 
 ## Adding a test with a new feature
