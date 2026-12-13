@@ -1,10 +1,14 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
+import { brainFacts, greetings, portraitFacts, stageDots } from "../components/home/content";
 import { expectSectionAtTop, openHome, pixelDiff, scrollHero, scrollToY, trackErrors } from "./helpers";
 
-// The hero scrolls 3 viewports: the scene plays over the first two (body at 0, portrait at 1/3,
-// brain at 2/3 of the hero's scroll), then the brain holds for one viewport.
-const PORTRAIT = 1 / 3;
-const BRAIN = 2 / 3;
+// The hero scrolls 3.75 viewports (as in app/(home)/page.tsx): one from body to portrait, the portrait
+// holds 0.75, one from portrait to brain, then the brain holds one. As fractions of the hero's scroll:
+// where the portrait hold starts and ends, and where the brain hold starts.
+const SCROLL_VH = 100 + 75 + 100 + 100;
+const PORTRAIT = 100 / SCROLL_VH;
+const PORTRAIT_END = 175 / SCROLL_VH;
+const BRAIN = 275 / SCROLL_VH;
 
 // WebGL renders on the CPU in the test browsers (SwiftShader) and the scene animates every frame,
 // so when two of these run at once (worse at the phone's 2x pixels) they get extra time.
@@ -12,7 +16,9 @@ test.describe.configure({ timeout: 180_000 });
 const expect = baseExpect.configure({ timeout: 45_000 });
 
 const stage = (page: Page) => page.locator("[data-stage]");
-const dot = (page: Page, name: string) => page.getByRole("group", { name: "Scene stage" }).getByRole("button", { name, exact: true });
+// A stage dot, by stage (its label comes from content.ts).
+const dot = (page: Page, stage: keyof typeof stageDots) =>
+  page.getByRole("group", { name: "Scene stage" }).getByRole("button", { name: stageDots[stage], exact: true });
 const hotspotNav = (page: Page) => page.getByRole("navigation", { name: "Brain regions" });
 // The wrapper that fades the hotspots in and makes them inert outside the brain stage.
 const hotspotsShown = (page: Page) =>
@@ -23,6 +29,57 @@ const hotspotsShown = (page: Page) =>
 const heroCopy = (page: Page) => page.locator("[data-hero-copy]:not([inert])");
 
 const hotspots = ["The problem", "Try a scan", "How it performs", "About us", "Contact"];
+
+// The speech bubble, and its message (the first paragraph; a brain fact has its source below).
+const bubble = (page: Page) => page.getByTestId("speech-bubble");
+const said = (page: Page) => bubble(page).locator("p").first();
+const oneOf = (list: string[]) => new RegExp(`^(${list.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`);
+const brainTexts = brainFacts.map((f) => f.text);
+// The brain fact shown carries a link to its own source.
+async function expectCitedBrainFact(page: Page) {
+  await expect(said(page)).toHaveText(oneOf(brainTexts));
+  const text = await said(page).textContent();
+  const { source, url } = brainFacts.find((f) => f.text === text)!;
+  await expect(bubble(page)).toContainText(`Source: ${source}`);
+  const link = bubble(page).getByRole("link", { name: source });
+  await expect(link).toHaveAttribute("href", url);
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  return text;
+}
+// Makes this page's random picks land on entry i of a list of n (Math.random stays random within that band,
+// so three.js's ids stay unique).
+const pickEntry = (page: Page, i: number, n: number) =>
+  page.addInitScript(([i, n]) => {
+    const random = Math.random;
+    Math.random = () => (i + random()) / n;
+  }, [i, n]);
+const longest = brainTexts.indexOf(brainTexts.reduce((a, b) => (b.length > a.length ? b : a)));
+const shortest = brainTexts.indexOf(brainTexts.reduce((a, b) => (b.length < a.length ? b : a)));
+
+// Polls until the settled bubble is on screen and clear of the title copy, the pill nav, the stage dots
+// and (if asked) the brain hotspots; all read in one go, as the scene moves it a little every frame.
+async function expectBubbleClear(page: Page, withHotspots: boolean) {
+  await expect
+    .poll(() =>
+      page.evaluate((withHotspots) => {
+        const b = document.querySelector('[data-testid="speech-bubble"]');
+        if (!b || getComputedStyle(b).opacity !== "1" || getComputedStyle(b).transform !== "none") return "no settled bubble";
+        const box = b.getBoundingClientRect();
+        if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) return "off screen";
+        const rect = (el: Element | null) => el!.getBoundingClientRect();
+        const others: [string, DOMRect][] = [
+          ...[...document.querySelectorAll("[data-hero-copy]:not([inert]) > *")].map((el): [string, DOMRect] => ["title", rect(el)]),
+          ["pill nav", rect(document.querySelector('nav[aria-label="Sections"]'))],
+          ["stage dots", rect(document.querySelector('[aria-label="Scene stage"]'))],
+          ...(withHotspots ? [...document.querySelectorAll('nav[aria-label="Brain regions"] a')].map((a): [string, DOMRect] => [a.textContent!, rect(a)]) : []),
+        ];
+        const hit = others.find(([, o]) => o.height > 0 && box.left < o.right && o.left < box.right && box.top < o.bottom && o.top < box.bottom);
+        return hit ? `overlaps ${hit[0]}` : "clear";
+      }, withHotspots),
+    )
+    .toBe("clear");
+}
 
 test("3D canvas appears, the model loads and the placeholder goes away", async ({ page }) => {
   const errors = trackErrors(page);
@@ -65,24 +122,49 @@ test("scrolling moves body -> portrait -> brain, the brain holds one viewport, a
   await expect.poll(() => hotspotsShown(page)).toBe(false);
 });
 
-test("stage dots scroll to portrait and brain and mark the selected dot; Body returns to the top", async ({ page }) => {
+test("the portrait holds for about 0.75 viewports of scrolling, still and with its bubble fully shown", async ({ page }) => {
   await openHome(page);
-  await expect(dot(page, "Body")).toHaveAttribute("aria-pressed", "true");
+  const hold = await page.evaluate(
+    ([from, to]) => ((to - from) * (document.getElementById("top")!.offsetHeight - innerHeight)) / innerHeight,
+    [PORTRAIT, PORTRAIT_END],
+  );
+  expect(hold).toBeGreaterThanOrEqual(0.65);
+  expect(hold).toBeLessThanOrEqual(0.85);
+  // The bubble follows his mouth: still through the hold (bar his idle sway, under 30 px), moving before it.
+  const bubbleAt = async () => {
+    await expect(stage(page)).toHaveAttribute("data-stage", "portrait");
+    await expect(said(page)).toHaveText(oneOf(portraitFacts));
+    await expect.poll(() => bubble(page).evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.95);
+    return (await bubble(page).boundingBox())!.y;
+  };
+  await scrollHero(page, PORTRAIT);
+  const y = await bubbleAt();
+  for (let i = 1; i <= 4; i++) {
+    await scrollHero(page, PORTRAIT + ((PORTRAIT_END - PORTRAIT) * i) / 4);
+    expect(Math.abs((await bubbleAt()) - y), `step ${i}`).toBeLessThan(30);
+  }
+  await scrollHero(page, PORTRAIT - 30 / SCROLL_VH);
+  await expect.poll(async () => Math.abs((await bubbleAt()) - y)).toBeGreaterThan(60);
+});
 
-  await dot(page, "Portrait").click();
+test(`stage dots scroll to portrait and brain and mark the selected dot; ${stageDots.body} returns to the top`, async ({ page }) => {
+  await openHome(page);
+  await expect(dot(page, "body")).toHaveAttribute("aria-pressed", "true");
+
+  await dot(page, "portrait").click();
   await expect(stage(page)).toHaveAttribute("data-stage", "portrait");
-  await expect(dot(page, "Portrait")).toHaveAttribute("aria-pressed", "true");
-  await expect(dot(page, "Body")).toHaveAttribute("aria-pressed", "false");
+  await expect(dot(page, "portrait")).toHaveAttribute("aria-pressed", "true");
+  await expect(dot(page, "body")).toHaveAttribute("aria-pressed", "false");
 
-  await dot(page, "Brain").click();
+  await dot(page, "brain").click();
   await expect(stage(page)).toHaveAttribute("data-stage", "brain");
-  await expect(dot(page, "Brain")).toHaveAttribute("aria-pressed", "true");
+  await expect(dot(page, "brain")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => hotspotsShown(page)).toBe(true);
 
-  await dot(page, "Body").click();
+  await dot(page, "body").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(stage(page)).toHaveAttribute("data-stage", "body");
-  await expect(dot(page, "Body")).toHaveAttribute("aria-pressed", "true");
+  await expect(dot(page, "body")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("brain hotspots are hidden in body and portrait, then all five show, are 40px tall and do not overlap", async ({ page }) => {
@@ -143,15 +225,144 @@ test("he waves once on load, then settles into idle", async ({ page }) => {
   await expect(scene).toHaveAttribute("data-anim", "idle");
 });
 
+test("the speech bubble greets in the body stage, tells a portrait fact, then a cited brain fact that stays, and greets again at the top", async ({ page }) => {
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  await expect(bubble(page).getByRole("link")).toHaveCount(0);
+
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expect(bubble(page).getByRole("link")).toHaveCount(0);
+
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  const fact = await expectCitedBrainFact(page);
+  // Through the hold, and out of the brain stage and back, the same fact.
+  await scrollHero(page, 0.99);
+  await expect(said(page)).toHaveText(fact!);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await scrollHero(page, BRAIN);
+  await expect(said(page)).toHaveText(fact!);
+
+  await scrollToY(page, 0);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+});
+
+test("the brain fact comes only with the hotspots and never without its source, scrolling in and back out", async ({ page }) => {
+  await openHome(page);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  const steps = Array.from({ length: 13 }, (_, i) => PORTRAIT + ((BRAIN - PORTRAIT) * i) / 12);
+  for (const f of [...steps, ...steps.reverse()]) {
+    await scrollHero(page, f);
+    // A brain fact on screen always has its source link (they render as one).
+    const shown = await bubble(page).evaluateAll((els) =>
+      els.map((el) => ({ text: el.querySelector("p")!.textContent, links: el.querySelectorAll("a").length })),
+    );
+    for (const b of shown) if (brainTexts.includes(b.text!)) expect(b.links, `at ${f.toFixed(3)}`).toBe(1);
+    // Once settled, no brain fact without the hotspots shown.
+    await expect
+      .poll(async () => (await hotspotsShown(page)) || !brainTexts.includes((await bubble(page).locator("p").first().textContent({ timeout: 500 }).catch(() => "")) ?? ""))
+      .toBe(true);
+  }
+});
+
+test("the bubble stays on screen and clear of the title, pill nav and stage dots in the body and portrait stages", async ({ page }) => {
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  await expectBubbleClear(page, false);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expectBubbleClear(page, false);
+});
+
+for (const [label, i] of [
+  ["longest", longest],
+  ["shortest", shortest],
+] as const) {
+  test(`with the ${label} brain fact the bubble clears the hotspots, title, nav and dots (left of the brain on desktop, also at 1280 wide)`, async ({ page, isMobile }) => {
+    await pickEntry(page, i, brainFacts.length);
+    await openHome(page);
+    const sizes = isMobile ? [page.viewportSize()!] : [page.viewportSize()!, { width: 1280, height: 800 }];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await scrollHero(page, BRAIN);
+      await expect.poll(() => hotspotsShown(page)).toBe(true);
+      await expect(said(page)).toHaveText(brainFacts[i].text);
+      await expectBubbleClear(page, true);
+      if (isMobile) continue;
+      // Beside the brain: right of nothing but the title column, left of every hotspot, level with them.
+      const { b, spots } = await page.evaluate(() => ({
+        b: document.querySelector('[data-testid="speech-bubble"]')!.getBoundingClientRect().toJSON(),
+        spots: [...document.querySelectorAll('nav[aria-label="Brain regions"] a')].map((a) => a.getBoundingClientRect().toJSON()),
+      }));
+      expect(b.right).toBeLessThan(Math.min(...spots.map((s) => s.left)));
+      expect(b.top).toBeLessThan(Math.max(...spots.map((s) => s.bottom)));
+      expect(b.bottom).toBeGreaterThan(Math.min(...spots.map((s) => s.top)));
+    }
+  });
+}
+
+test("the bubble never takes the pointer: the hotspots and its source link are hit where they are, and clicking him still works", async ({ page, isMobile }) => {
+  await pickEntry(page, longest, brainFacts.length);
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  // What is under the middle of the bubble is not the bubble (pointer-events: none).
+  expect(
+    await bubble(page).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }),
+  ).toBe(false);
+  if (!isMobile) {
+    // Clicking his body (the middle of the screen at this stage) goes on to the portrait.
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.click(width / 2, height / 2);
+    await expect(stage(page)).toHaveAttribute("data-stage", "portrait");
+  }
+
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  await expectCitedBrainFact(page);
+  // Every hotspot and the source link are the topmost element at their own centre.
+  const hits = await page.evaluate(() =>
+    [...document.querySelectorAll('nav[aria-label="Brain regions"] a, [data-testid="speech-bubble"] a')].map((a) => {
+      const r = a.getClientRects()[0]; // (the source link can wrap: its first line)
+      return [a.textContent, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("a") === a];
+    }),
+  );
+  for (const [name, hit] of hits) expect(hit, String(name)).toBe(true);
+  if (!isMobile) {
+    // Hovering a hotspot still highlights it.
+    const link = hotspotNav(page).getByRole("link", { name: "Try a scan" });
+    const box = (await link.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(link).toHaveAttribute("data-hot", "true");
+  }
+});
+
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("one-screen hero without errors; the Brain dot switches stage without scrolling and shows hotspots", async ({ page }) => {
+  test("the stage dots switch the bubble between the greeting, a portrait fact and a cited brain fact", async ({ page }) => {
+    await openHome(page);
+    await expect(said(page)).toHaveText(oneOf(greetings));
+    await dot(page, "portrait").click();
+    await expect(said(page)).toHaveText(oneOf(portraitFacts));
+    await dot(page, "brain").click();
+    await expect.poll(() => hotspotsShown(page)).toBe(true);
+    await expectCitedBrainFact(page);
+    await dot(page, "body").click();
+    await expect(said(page)).toHaveText(oneOf(greetings));
+  });
+
+  test(`one-screen hero without errors; the ${stageDots.brain} dot switches stage without scrolling and shows hotspots`, async ({ page }) => {
     const errors = trackErrors(page);
     await openHome(page);
     const { hero, vh } = await page.evaluate(() => ({ hero: document.getElementById("top")!.offsetHeight, vh: innerHeight }));
     expect(Math.abs(hero - vh)).toBeLessThanOrEqual(1);
-    await dot(page, "Brain").click();
+    await dot(page, "brain").click();
     await expect(stage(page)).toHaveAttribute("data-stage", "brain");
     await expect.poll(() => hotspotsShown(page)).toBe(true);
     await expect(hotspotNav(page).getByRole("link")).toHaveCount(5);
@@ -162,7 +373,7 @@ test.describe("reduced motion", () => {
   // Reduced motion freezes the idle animation, so only the look changes the picture.
   test("eyes and head follow the pointer (mouse, or a tap on touch screens) at the portrait stage", async ({ page, isMobile }, testInfo) => {
     await openHome(page);
-    await dot(page, "Portrait").click();
+    await dot(page, "portrait").click();
     await expect(stage(page)).toHaveAttribute("data-stage", "portrait");
     const { width, height } = page.viewportSize()!;
     // The middle of the stage, where his head is at this stage on both projects.
@@ -204,8 +415,8 @@ test.describe("reduced motion", () => {
 });
 
 test.describe("without WebGL", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
+  const noWebGL = (page: Page) =>
+    page.addInitScript(() => {
       // Like a browser without WebGL: asking for a WebGL context returns null.
       const getContext = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...args: unknown[]) => unknown;
       Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
@@ -214,6 +425,40 @@ test.describe("without WebGL", () => {
         },
       });
     });
+  test.beforeEach(({ page }) => noWebGL(page));
+
+  test("the stills show the greeting, a portrait fact and a cited brain fact per stage", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "stills");
+    await expect(said(page)).toHaveText(oneOf(greetings));
+    await dot(page, "portrait").click();
+    await expect(said(page)).toHaveText(oneOf(portraitFacts));
+    await dot(page, "brain").click();
+    await expect.poll(() => hotspotsShown(page)).toBe(true);
+    await expectCitedBrainFact(page);
+  });
+
+  // (On the stills, as the pick is the same and they load fast.)
+  test("the brain fact is picked by Math.random: two values show two facts, the same value the same fact", async ({ context }) => {
+    const factFor = async (i: number) => {
+      const page = await context.newPage();
+      await noWebGL(page);
+      await pickEntry(page, i, brainFacts.length);
+      await page.goto("/");
+      await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "stills");
+      await dot(page, "brain").click();
+      await expect(said(page)).toHaveText(oneOf(brainTexts));
+      const text = await said(page).textContent();
+      await page.close();
+      return text;
+    };
+    const last = brainFacts.length - 1;
+    const first = await factFor(0);
+    const other = await factFor(last);
+    expect(first).toBe(brainFacts[0].text);
+    expect(other).toBe(brainFacts[last].text);
+    if (last > 0) expect(other).not.toBe(first);
+    expect(await factFor(0)).toBe(first);
   });
 
   test("still images replace the 3D scene and the stage dots still work", async ({ page }) => {
@@ -225,10 +470,10 @@ test.describe("without WebGL", () => {
     await expect(body).toBeVisible();
     await expect.poll(() => body.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
-    await dot(page, "Brain").click();
+    await dot(page, "brain").click();
     await expect(stage(page)).toHaveAttribute("data-stage", "brain");
     await expect.poll(() => hotspotsShown(page)).toBe(true);
-    await dot(page, "Body").click();
+    await dot(page, "body").click();
     await expect(stage(page)).toHaveAttribute("data-stage", "body");
     expect(errors).toEqual([]);
   });

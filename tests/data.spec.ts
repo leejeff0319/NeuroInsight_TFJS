@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { BEST_EPOCH, classes, confusion, epochs, report, reportSummary } from "../lib/trainingResults";
 import { classNames, samples } from "../lib/samples";
+import { brainFacts, greetings, name, portraitFacts } from "../components/home/content";
 
 // Data checks without a browser (desktop project only).
 const publicDir = path.join(__dirname, "..", "public");
@@ -48,5 +49,17 @@ test("the hero character GLB has Idle and Wave animations, both eyes and the fiv
   const nodes = json.nodes.map((n) => n.name);
   for (const name of ["Eye_L", "Eye_R", "Brain_Frontal", "Brain_Parietal", "Brain_Temporal", "Brain_Occipital", "Brain_Cerebellum"]) {
     expect(nodes, name).toContain(name);
+  }
+});
+
+test("speech bubble texts load with the character's name, portrait facts, and brain facts each citing an https source", () => {
+  expect(greetings.length).toBeGreaterThan(0);
+  for (const text of [...greetings, ...portraitFacts]) expect(text.trim()).not.toBe("");
+  expect(greetings.some((g) => g.includes(name))).toBe(true);
+  expect(brainFacts.length).toBeGreaterThan(0);
+  for (const f of brainFacts) {
+    expect(f.text.trim(), f.text).not.toBe("");
+    expect(f.source.trim(), f.text).not.toBe("");
+    expect(new URL(f.url).protocol, f.text).toBe("https:");
   }
 });

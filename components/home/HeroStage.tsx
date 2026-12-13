@@ -14,7 +14,8 @@ import {
   type MotionValue,
 } from "motion/react";
 import { cn } from "@/lib/utils";
-import { hotspots, type HotspotId } from "@/components/home/content";
+import { hotspots, stageDots, type HotspotId } from "@/components/home/content";
+import SpeechBubble from "@/components/home/SpeechBubble";
 
 // Full-bleed hero stage: the scene runs along one progress value (0 body, 0.5 portrait, 1 brain),
 // with brain-region hotspots and stage dots. A real-time 3D scene (three.js, loaded client-only),
@@ -25,15 +26,17 @@ let webglOk: boolean | undefined;
 const hasWebGL = () => (webglOk ??= !!document.createElement("canvas").getContext("webgl2"));
 const subscribeNever = () => () => {};
 
-const stages = ["Body", "Portrait", "Brain"] as const;
+const stages = Object.values(stageDots);
 const stageLabels = [
   "Low-poly cartoon man in a dark suit and striped tie, standing, full body",
   "Head and shoulders of the cartoon man, looking ahead",
   "The cartoon man's pink low-poly brain, shown on its own",
 ];
-// The renders sit on this flat grey (the x-ray pass on a slightly darker one).
 const GREY = "#ceced4";
 const XRAY_GREY = "#bdbdbd";
+
+// Start talking as he waves
+const TALK_DELAY_MS = 500;
 
 // Where the scene sits, centred: below the title on phones and tablets, between equal side
 // gutters (room for the title) on wide screens; above the stage dots everywhere.
@@ -67,9 +70,13 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
 
   const [shown, setShown] = useState(stage);
   const [hotspotsLive, setHotspotsLive] = useState(stage === 2);
+  // The speech bubble's stage: none from when his head starts to fade (HeroScene's FADE) until the hotspots
+  // are all but fully shown (hotspotOpacity > 0.95), so the brain fact comes and goes with them.
+  const [said, setSaid] = useState<"body" | "portrait" | "brain" | null>((["body", "portrait", "brain"] as const)[stage]);
   useMotionValueEvent(p, "change", (v) => {
     setShown(v < 0.3 ? 0 : v < 0.86 ? 1 : 2);
     setHotspotsLive(v > 0.95);
+    setSaid(v < 0.3 ? "body" : v < 0.62 ? "portrait" : v > 0.995 ? "brain" : null);
   });
 
   const bg = useTransform(p, [0.56, 0.68, 0.8, 0.92], [GREY, XRAY_GREY, XRAY_GREY, GREY]);
@@ -82,8 +89,14 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
   const [ready, setReady] = useState(false);
   const [hot, setHot] = useState<HotspotId | null>(null);
   const linkEls = useRef<Partial<Record<HotspotId, HTMLAnchorElement | null>>>({});
+  const bubbleEl = useRef<HTMLDivElement>(null);
+  const [talking, setTalking] = useState(false);
   const stills = webgl === false || failed;
-  const onReady = useCallback(() => setReady(true), []);
+  const say = stills || talking ? said : null;
+  const onReady = useCallback(() => {
+    setReady(true);
+    setTimeout(() => setTalking(true), TALK_DELAY_MS);
+  }, []);
   const onFail = useCallback(() => setFailed(true), []);
 
   return (
@@ -127,12 +140,32 @@ export default function HeroStage({ progress, stage = 0, onStageChange, hotspotL
               hot={hot}
               onHot={setHot}
               links={linkEls}
+              bubble={bubbleEl}
               onStageChange={onStageChange}
               onReady={onReady}
               onFail={onFail}
             />
           )}
         </div>
+      )}
+
+      {stills ? (
+        <div className={scene}>
+          <div className={layer}>
+            {/* Centred below his chin (body, portrait) or above the brain, tail at it. */}
+            <SpeechBubble
+              say={say}
+              reduce={!!reduce}
+              side={say === "brain" ? "above" : "below"}
+              className={cn(
+                "left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 [--tail:50%]",
+                say === "body" ? "top-[31%]" : say === "portrait" ? "top-[80%]" : "bottom-[76%]",
+              )}
+            />
+          </div>
+        </div>
+      ) : (
+        <SpeechBubble ref={bubbleEl} say={say} reduce={!!reduce} />
       )}
 
       <motion.div
