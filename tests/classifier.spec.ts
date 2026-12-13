@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { classInfo, samples } from "../lib/samples";
+import { classInfo, dataset, samples } from "../lib/samples";
 
 // The classifier widget on "/" (Try a scan) and on /approach/TensorFlow.
 // Analysing downloads the ~54 MB model from the local server, so those tests get a long timeout.
@@ -29,9 +29,12 @@ async function analyse(page: Page, index: number) {
 }
 
 for (const url of ["/", "/approach/TensorFlow"]) {
-  test(`${url}: opening the page does not download the model, and the reference-only disclaimer shows`, async ({ page }) => {
+  test(`${url}: opening the page does not download the model, and the reference-only disclaimer shows`, async ({ page, isMobile }) => {
     const modelRequests = await open(page, url);
-    await expect(page.getByText("The model (about 54 MB) downloads only when you choose an image.", { exact: false })).toBeVisible();
+    // The idle header note shows only on touch screens (desktop has the Analyze button's hover note instead).
+    const idleNote = page.getByText("The model (about 54 MB) downloads only when you choose an image.", { exact: false });
+    if (isMobile) await expect(idleNote).toBeVisible();
+    else await expect(idleNote).toBeHidden();
     await expect(page.getByRole("alert").filter({ hasText: "For reference only" })).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(modelRequests).toEqual([]);
@@ -43,6 +46,10 @@ test("the Analyze button shows the model download note on hover and keyboard foc
   const note = page.getByText("The model is about 54 MB. It downloads the first time you analyze a scan and is kept on your device afterwards.", { exact: true });
   const analyze = page.getByRole("button", { name: "Analyze Image" });
   await expect(note).toBeHidden();
+  // The (i) icon in the button shows only where the note can open (devices that hover).
+  const icon = analyze.locator("svg");
+  if (isMobile) await expect(icon).toBeHidden();
+  else await expect(icon).toBeVisible();
   if (isMobile) {
     // Touch screens get no note (the card header says the same); a tap just submits and leaves no popup.
     await analyze.tap();
@@ -260,6 +267,16 @@ test("a heatmap over the preview is off by default, shows what drove the predict
   // The visitor's choice to show the map carries over to the next analysis.
   await expect(toggle).toBeChecked();
   await expect(canvas).toBeVisible();
+});
+
+test("the credit under the sample scans links to the dataset on Kaggle and to its licence, in new tabs", async ({ page }) => {
+  await open(page, "/");
+  const credit = widget(page).getByText("Sample scans come from the", { exact: false });
+  for (const [name, href] of [[dataset.title, dataset.url], [dataset.license, dataset.licenseUrl]]) {
+    const link = credit.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
 });
 
 test("uploading a file through the file input shows its preview", async ({ page }) => {

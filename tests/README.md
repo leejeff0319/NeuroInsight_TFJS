@@ -76,13 +76,14 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   first such click, left out of the Explore bubble below desktop width), reduced
   motion, the still-image fallback without WebGL, and three.js not loading on other pages.
 - `classifier.spec.ts`: the MRI classifier on `/` and `/approach/TensorFlow`: no model download on
-  open, every sample scan predicted as its known label (desktop: all six; mobile: one), progress
+  open (the idle header note about the download shown on touch only, hidden on desktop), every sample scan predicted as its known label (desktop: all six; mobile: one), progress
   bar, the top three predictions and the full chart, the cited description of the predicted class
   (none for Normal), the "A high score is not a diagnosis" note with its Google Maps hospitals link
   (only for an uploaded scan scoring at or above the model's threshold for a tumor class, between the
   description and the top three; never for Normal or a built-in sample; no geolocation call), the heatmap over the preview (off by default, shown by its toggle, not blank or uniform,
   cleared when another scan is chosen, the toggle choice kept for the next analysis), the model download note on the Analyze button
-  (shown on hover and keyboard focus on desktop, never on touch, the button still submits), file upload preview, drag and drop, model download failure and retry, the disclaimer.
+  (shown on hover and keyboard focus on desktop, never on touch, the button's (i) icon visible on desktop and hidden on touch, the button still submits), the dataset credit under the
+  sample scans (links to the Kaggle dataset and its licence, both opening in a new tab), file upload preview, drag and drop, model download failure and retry, the disclaimer.
 - `pages.spec.ts`: `/models`, `/approach/TensorFlow`, `/code/TensorFlow` (200, Navbar, Footer,
   one h1, no errors, no overflow), the retired `/about`, `/contact`, `/approach` and `/code`
   redirecting to the home page, navbar links (Home, Models marked current on `/models`, the logo)
@@ -91,7 +92,7 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   removed `/designs` pages returning 404.
 - `pages.spec.ts` also pins the dev-only `/todo` page (`lib/todo.json`): the production build answers 404.
 - `data.spec.ts`: data without a browser: training results add up, sample scans exist and carry
-  model class names, every tumor class has a short cited description (Normal none), the live model's advice threshold
+  model class names, the training dataset credit (title, author, licence name, https links), every tumor class has a short cited description (Normal none), the live model's advice threshold
   (`adviseAbove`, between 0.5 and 1; none on planned models), the hero GLB
   has its animations, eyes and brain regions, the speech bubble texts (the greeting names Yonghyun
   Lee, every brain fact cites an https source), and the to-do data file `lib/todo.json` is well formed.

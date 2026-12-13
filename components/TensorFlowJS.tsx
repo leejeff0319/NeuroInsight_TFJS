@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Input } from "@/components/ui/input";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
-import { classInfo, classNames, samples, type Sample } from "@/lib/samples";
+import { classInfo, classNames, dataset, samples, type Sample } from "@/lib/samples";
 import { models } from "@/lib/models";
 import ScoreAdvice from "@/components/ScoreAdvice";
 
@@ -282,16 +282,20 @@ const TensorFlowJS: React.FC = () => {
 		<Card>
 			<CardHeader>
 				<CardTitle className="text-xl">Upload Image for Analysis</CardTitle>
-				<CardDescription>
-					{modelStatus === "ready" ? "Model ready." : modelStatus === "loading" ? (
-						<Progress value={progress} className="max-w-sm">
-							<ProgressLabel>Loading model...</ProgressLabel>
-							<ProgressValue />
-						</Progress>
-					) : modelStatus === "failed" ? "The model failed to load. Choose an image or click Analyze to try again." : (
-						"The model (about 54 MB) downloads only when you choose an image. After the first download it is kept on your device. It runs entirely in your browser, and your images never leave your device."
-					)}
-				</CardDescription>
+				{modelStatus === "idle" ? (
+					<CardDescription className="pointer-fine:hidden">
+						The model (about 54 MB) downloads only when you choose an image. After the first download it is kept on your device. It runs entirely in your browser, and your images never leave your device.
+					</CardDescription>
+				) : (
+					<CardDescription>
+						{modelStatus === "ready" ? "Model ready." : modelStatus === "loading" ? (
+							<Progress value={progress} className="max-w-sm">
+								<ProgressLabel>Loading model...</ProgressLabel>
+								<ProgressValue />
+							</Progress>
+						) : "The model failed to load. Choose an image or click Analyze to try again."}
+					</CardDescription>
+				)}
 			</CardHeader>
 			<CardContent className="flex flex-col gap-6">
 				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -312,7 +316,11 @@ const TensorFlowJS: React.FC = () => {
 									</button>
 								))}
 							</div>
-							<p className="text-xs text-muted-foreground">Sample scans come from the &quot;Brain Tumor MRI Images 44 Classes&quot; dataset by Fernando Feltrin (Kaggle), which this model was trained on.</p>
+							<p className="text-xs text-muted-foreground">
+								Sample scans come from the &quot;<a href={dataset.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{dataset.title}</a>&quot; dataset by {dataset.author} on Kaggle, which this model was trained on.{" "}
+								<span className="md:block">The dataset is shared under the{" "}
+								<a href={dataset.licenseUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{dataset.license}</a>.</span>
+							</p>
 						</div>
 					)}
 					<div
@@ -364,7 +372,7 @@ const TensorFlowJS: React.FC = () => {
 							>
 								{analyzing && <Loader2Icon className="animate-spin" />}
 								Analyze Image
-								<InfoIcon aria-hidden />
+								<InfoIcon aria-hidden className="hidden pointer-fine:inline" />
 							</HoverCardTrigger>
 							<HoverCardContent id="model-download-note" align="start">The model is about 54 MB. It downloads the first time you analyze a scan and is kept on your device afterwards.</HoverCardContent>
 						</HoverCard>

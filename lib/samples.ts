@@ -45,6 +45,15 @@ export const classInfo: Record<string, { text: string; source: string; url: stri
 	Tuberculoma: { text: "A well-defined mass of tuberculous tissue that may occur in the cerebral hemispheres, cerebellum or brain stem. Several masses at once are common.", source: "National Library of Medicine, MedGen", url: "https://www.ncbi.nlm.nih.gov/medgen/39036" },
 };
 
+// The training dataset, credited under the samples as its licence asks.
+export const dataset = {
+	title: "Brain Tumor MRI Images 44 Classes",
+	author: "Fernando Feltrin",
+	url: "https://www.kaggle.com/datasets/fernando2rad/brain-tumor-mri-images-44c",
+	license: "Community Data License Agreement - Sharing, Version 1.0",
+	licenseUrl: "https://cdla.dev/sharing-1-0/",
+};
+
 export const samples: Sample[] = [
 	{ src: "/samples/scan-01.jpg", label: "Meningioma" },
 	{ src: "/samples/scan-02.jpg", label: "Astrocytoma" },
