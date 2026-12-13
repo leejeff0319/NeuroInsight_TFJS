@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { problemSources, stats } from "../components/home/content";
+import { dedication, name, problemSources, stats } from "../components/home/content";
 import { expectNoHorizontalOverflow, expectSectionAtTop, openHome, scrollToY, trackErrors } from "./helpers";
 
 // Section ids, their eyebrow titles and pill-nav labels, in page order.
@@ -175,6 +175,14 @@ test("models section: TensorFlow links to its approach and code pages, PyTorch a
     await expect(card.getByText("Coming soon")).toBeVisible();
     await expect(card.getByRole("link")).toHaveCount(0);
   }
+});
+
+test("about section shows the dedication naming the hero character", async ({ page }) => {
+  await openHome(page);
+  const p = page.locator("#about p", { hasText: dedication });
+  await expect(p).toHaveText(dedication);
+  await expect(p).toBeVisible();
+  await expect(p).toContainText(name);
 });
 
 test("contact form has name, email and message fields and a submit button", async ({ page }) => {

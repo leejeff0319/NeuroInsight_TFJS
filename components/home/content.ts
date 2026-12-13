@@ -24,7 +24,7 @@ export const portraitFacts = [
 // there before adding.
 export const brainFacts = [
   {
-    text: "Did you know? Researchers counted about 86 billion neurons in the adult human brain.",
+    text: "Did you know? Researchers counted about 86 billion neurons in the adult male human brain.",
     source: "Azevedo et al., Journal of Comparative Neurology (2009)",
     url: "https://pubmed.ncbi.nlm.nih.gov/19226510/",
   },
@@ -208,6 +208,8 @@ export const facts = [
 
 export const teamIntro =
   "We are twin brothers who are led by passion and curiosity for data science and machine learning. We came up with an idea to build a machine learning model that is interactive and also useful. After some thinking, we both decided that we should come up with ML models that can detect brain tumors in MRI scans as an effort to minimize misdiagnosis.";
+
+export const dedication = `The character who greets you at the top of this page is our father, Yonghyun Lee, who passed away from glioblastoma in 2024. NeuroQ is dedicated to him.`;
 
 export const team = [
   {

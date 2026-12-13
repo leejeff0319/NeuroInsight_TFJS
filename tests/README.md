@@ -53,7 +53,7 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   overflow, metadata, section order, pill nav (scrolls without a hash or history entry, moves
   focus, stays at the top of the viewport while scrolling), scroll-spy, reload returns to the top,
   theme toggle persistence, statistics, each tile's source link on its own line under the label, the
-  numbers in a row of tiles top-aligned, the Sources line, the models section links, the contact form fields (never submitted).
+  numbers in a row of tiles top-aligned, the Sources line, the models section links, the About dedication naming the hero character, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
   scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his

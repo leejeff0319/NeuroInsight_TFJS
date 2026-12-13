@@ -17,7 +17,7 @@ import { models } from "@/lib/models";
 import HeroStage from "@/components/home/HeroStage";
 import StatsRow, { ProblemSources } from "@/components/home/StatsRow";
 import useActiveSection from "@/components/home/useActiveSection";
-import { description, elusiveness, facts, mission, team, teamIntro } from "@/components/home/content";
+import { dedication, description, elusiveness, facts, mission, team, teamIntro } from "@/components/home/content";
 
 const sections = [
   { id: "problem", label: "The problem" },
@@ -177,6 +177,7 @@ export default function Home() {
             <p className={eyebrow}>About us</p>
             <h2 className={h2}>Two brothers, one passion</h2>
             <p className={lead}>{teamIntro}</p>
+            <p className={cn(lead, "mt-4")}>{dedication}</p>
             <div className="mt-12 grid gap-10 md:grid-cols-2">
               {team.map((t) => (
                 <article key={t.name} className="grid grid-cols-[7rem_1fr] gap-5 sm:grid-cols-[10rem_1fr]">
