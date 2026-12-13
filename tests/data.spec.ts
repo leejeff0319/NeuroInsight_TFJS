@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { BEST_EPOCH, classes, confusion, epochs, report, reportSummary } from "../lib/trainingResults";
 import { classNames, samples } from "../lib/samples";
 import { brainFacts, greetings, name, portraitFacts } from "../components/home/content";
+import type { TodoGroup } from "../app/(site)/todo/actions";
 
 // Data checks without a browser (desktop project only).
 const publicDir = path.join(__dirname, "..", "public");
@@ -61,5 +62,19 @@ test("speech bubble texts load with the character's name, portrait facts, and br
     expect(f.text.trim(), f.text).not.toBe("");
     expect(f.source.trim(), f.text).not.toBe("");
     expect(new URL(f.url).protocol, f.text).toBe("https:");
+  }
+});
+
+test("the to-do data file loads and is well formed", () => {
+  const todo = JSON.parse(readFileSync(path.join(__dirname, "..", "lib", "todo.json"), "utf8")) as TodoGroup[];
+  expect(todo.length).toBeGreaterThan(0);
+  for (const group of todo) {
+    expect(group.title.trim()).not.toBe("");
+    expect(group.items.length, group.title).toBeGreaterThan(0);
+    for (const item of group.items) {
+      expect(item.text.trim(), group.title).not.toBe("");
+      if ("done" in item) expect(typeof item.done, item.text).toBe("boolean");
+      if ("priority" in item) expect(item.priority, item.text).toBe("high");
+    }
   }
 });

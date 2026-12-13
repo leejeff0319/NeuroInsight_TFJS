@@ -71,10 +71,11 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   links and the mobile drawer, the TensorFlow results page (facts, charts, confusion matrix,
   report, zoomable image), code highlighting and function-source popups, `/models` cards, and the
   removed `/designs` pages returning 404.
-- `pages.spec.ts` also pins the dev-only `/todo` page (`lib/todo.ts`): the production build answers 404.
+- `pages.spec.ts` also pins the dev-only `/todo` page (`lib/todo.json`): the production build answers 404.
 - `data.spec.ts`: data without a browser: training results add up, sample scans exist and carry
   model class names, the hero GLB has its animations, eyes and brain regions, the speech bubble
-  texts (the greeting names Yonghyun Lee, every brain fact cites an https source).
+  texts (the greeting names Yonghyun Lee, every brain fact cites an https source), and the to-do
+  data file `lib/todo.json` is well formed.
 - `helpers.ts`: the few functions several specs share.
 
 ## Adding a test with a new feature
