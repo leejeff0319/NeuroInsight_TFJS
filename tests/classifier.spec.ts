@@ -69,6 +69,38 @@ test("the Analyze button shows the model download note on hover and keyboard foc
   if (isMobile) await expect(note).toBeHidden();
 });
 
+test("pressing Analyze keeps keyboard focus on the button while it works, and announces the headline prediction", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, "/");
+  // Hold the model download so the analysing state can be seen.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/TensorFlowModel/**/model.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Sample scan 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sample scan 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const analyze = page.getByRole("button", { name: "Analyze Image" });
+  // The live region is in the page, empty, before any analysis, so the first result is announced.
+  const status = page.locator('[data-slot="card"]', { hasText: "Upload Image for Analysis" }).getByRole("status");
+  await expect(status).toBeAttached();
+  await expect(status).toHaveText("");
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+  await expect(analyze).toHaveAttribute("aria-disabled", "true");
+  await expect(analyze).toBeFocused();
+  // A second press while analysing does nothing (no second run, no error).
+  await page.keyboard.press("Enter");
+  release();
+  await expect(status).toHaveText(new RegExp(`^Predicted class: ${samples[0].label}, \\d+(\\.\\d)?%$`), { timeout: 120_000 });
+  // Only the headline is in the live region, not the known label, the top three or the chart.
+  await expect(status).not.toContainText("Known label");
+  await expect(status.getByRole("list")).toHaveCount(0);
+  await expect(analyze).toHaveAttribute("aria-disabled", "false");
+  await expect(analyze).toBeFocused();
+});
+
 test("every sample scan is predicted as its known label (model pipeline regression)", { tag: "@heavy" }, async ({ page, isMobile }) => {
   test.setTimeout(300_000);
   await open(page, "/");
@@ -143,6 +175,7 @@ test("the result lists the top three predictions, and the full chart opens on de
   await expect(chart).toBeHidden();
   await page.getByText("All 15 classes", { exact: true }).click();
   await expect(chart).toBeVisible();
+  await expect(allClasses.getByRole("application", { name: "Confidence for each of the 15 classes", exact: true })).toBeVisible();
   // One row per class; recharts draws no rectangle for a 0% bar, so count the class labels and check the top bar has width.
   const labels = chart.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
   await expect(labels).toHaveCount(15);

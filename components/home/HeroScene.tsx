@@ -72,6 +72,9 @@ const PORTRAIT_LIFT = 40;
 const TITLE_GAP = 56;
 const TITLE_W = 384;
 const TITLE_EDGE = 32;
+// Phones (below Tailwind md) render at most 1.5 device pixels per CSS pixel, to lighten each frame; wider screens 2.
+const SMALL = "(max-width: 767px)";
+const SMALL_DPR = 1.5;
 const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 // Fits a w x h box (yaw = orbit around it) into the free part of the viewport (insets in px).
@@ -109,6 +112,8 @@ type Props = {
 export default function HeroScene(props: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
+  // (Client-only, so matchMedia is there on the first render.)
+  const [small, setSmall] = useState(() => matchMedia(SMALL).matches);
 
   // Stop rendering once the hero has (all but a sliver of it) scrolled away.
   useEffect(() => {
@@ -117,12 +122,20 @@ export default function HeroScene(props: Props) {
     return () => io.disconnect();
   }, []);
 
+  // Follow resizes and rotation across the phone breakpoint.
+  useEffect(() => {
+    const mq = matchMedia(SMALL);
+    const on = () => setSmall(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
   return (
     // A soft glow behind him in dark mode keeps the dark suit off the dark page; centred on his framing (--hero-x).
     <div ref={ref} className="absolute inset-0 dark:bg-[radial-gradient(ellipse_35%_50%_at_var(--hero-x,50%)_55%,var(--glow),transparent)]">
       <Canvas
         flat
-        dpr={[1, 2]}
+        dpr={[1, small ? SMALL_DPR : 2]}
         frameloop={inView ? "always" : "never"}
         gl={{ stencil: true, alpha: true, antialias: true }}
         camera={{ fov: FOV, near: 0.05, far: 50, position: [0, 0.86, 6] }}

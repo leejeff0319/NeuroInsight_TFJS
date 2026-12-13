@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import NextImage from "next/image";
 import type * as TF from "@tensorflow/tfjs";
-import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
 import { InfoIcon, Loader2Icon, UploadIcon } from "lucide-react";
@@ -11,12 +11,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Input } from "@/components/ui/input";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { classInfo, classNames, dataset, samples, type Sample } from "@/lib/samples";
 import { models } from "@/lib/models";
 import ScoreAdvice from "@/components/ScoreAdvice";
+
+// recharts loads only once there is a result; the placeholder keeps the chart's height.
+const ClassConfidenceChart = dynamic(() => import("@/components/ClassConfidenceChart"), {
+	ssr: false,
+	loading: () => <div className="mt-3 h-115 w-full" />,
+});
 
 const adviseAbove = models.find((m) => m.id === "mri")?.adviseAbove ?? Infinity;
 
@@ -211,6 +216,7 @@ const TensorFlowJS: React.FC = () => {
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
 		event.preventDefault();
+		if (analyzing) return;
 		if (!selectedFile) {
 			toast.error("Please select an image file and ensure the model is loaded");
 			return;
@@ -367,7 +373,7 @@ const TensorFlowJS: React.FC = () => {
 						{/* The note opens on hover and keyboard focus only; touch screens rely on the card header. */}
 						<HoverCard>
 							<HoverCardTrigger
-								render={<Button type="submit" size="lg" className="h-10 px-5" disabled={analyzing} />}
+								render={<Button type="submit" size="lg" className="h-10 px-5 aria-disabled:pointer-events-none aria-disabled:opacity-50" aria-disabled={analyzing} />}
 								aria-describedby="model-download-note"
 							>
 								{analyzing && <Loader2Icon className="animate-spin" />}
@@ -382,14 +388,19 @@ const TensorFlowJS: React.FC = () => {
 					</div>
 				</form>
 
+				{/* Always rendered so screen readers announce the first result too; plain text so the animated number is not read out repeatedly. */}
+				<div role="status" className="sr-only">{top ? `Predicted class: ${top.name}, ${top.value.toFixed(1)}%` : ""}</div>
+
 				{top && (
 					<div className="flex flex-col gap-4">
 						<div className="rounded-xl p-4" style={{ backgroundColor: highlight, color: ink }}>
-							<p className="text-sm font-medium">{prediction}</p>
-							<p className="text-3xl font-semibold tracking-tight">
-								{top.name}{" "}
-								<NumberFlow value={top.value} suffix="%" format={{ maximumFractionDigits: 1 }} />
-							</p>
+							<div>
+								<p className="text-sm font-medium">{prediction}</p>
+								<p className="text-3xl font-semibold tracking-tight">
+									{top.name}{" "}
+									<NumberFlow value={top.value} suffix="%" format={{ maximumFractionDigits: 1 }} />
+								</p>
+							</div>
 							{knownLabel && <p className="text-sm font-medium">Known label: {knownLabel}</p>}
 						</div>
 						{classInfo[top.name] && (
@@ -424,21 +435,7 @@ const TensorFlowJS: React.FC = () => {
 						</ol>
 						<details>
 							<summary className="cursor-pointer text-sm font-medium">All 15 classes</summary>
-							<ChartContainer
-								config={{ value: { label: "Confidence (%)", color: "var(--primary)" } }}
-								className="mt-3 aspect-auto h-115 w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
-							>
-								<BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
-									<XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-									<YAxis type="category" dataKey="name" width={130} interval={0} />
-									<ChartTooltip content={<ChartTooltipContent />} />
-									<Bar dataKey="value" radius={6}>
-										{chartData.map((d) => (
-											<Cell key={d.name} fill={d === top ? highlight : "var(--color-value)"} fillOpacity={d === top ? 1 : 0.45} />
-										))}
-									</Bar>
-								</BarChart>
-							</ChartContainer>
+							<ClassConfidenceChart data={chartData} highlight={highlight} />
 						</details>
 					</div>
 				)}

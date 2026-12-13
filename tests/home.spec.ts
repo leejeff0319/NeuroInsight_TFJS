@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dedication, name, problemSources, stats } from "../components/home/content";
+import { dedication, name, problemSources, stats, team } from "../components/home/content";
 import { expectNoHorizontalOverflow, expectSectionAtTop, openHome, scrollToY, trackErrors } from "./helpers";
 
 // Section ids, their eyebrow titles and pill-nav labels, in page order.
@@ -50,6 +50,16 @@ test("home page has link preview tags, and its share image and icons are served 
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
     expect(res.headers()["content-type"], path).toBe("image/png");
+  }
+});
+
+test("the favicon is a small 96x96 PNG and the apple touch icon stays 180x180", async ({ page, request }) => {
+  await openHome(page);
+  for (const [rel, size] of [["icon", 96], ["apple-touch-icon", 180]] as const) {
+    const href = await page.locator(`link[rel="${rel}"]`).first().getAttribute("href");
+    const png = await (await request.get(href!)).body();
+    // A PNG's IHDR chunk holds the width and height at bytes 16 and 20.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], rel).toEqual([size, size]);
   }
 });
 
@@ -134,6 +144,16 @@ test("theme toggle switches between light and dark and the choice survives a rel
   await expect(html).toHaveClass(/\blight\b/);
 });
 
+test("theme toggle reports dark mode with aria-pressed once mounted", async ({ page }) => {
+  await openHome(page);
+  const toggle = pillNav(page).getByRole("button", { name: "Toggle dark mode" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
 test("statistics count up to 324,095 / 248,964 / 11th / 31%, each links its source, and the Sources line lists all four", async ({ page, isMobile }) => {
   await openHome(page);
   const dl = page.locator("#problem dl");
@@ -216,6 +236,26 @@ test("about section shows the dedication naming the hero character", async ({ pa
   await expect(p).toBeVisible();
   await expect(p).toContainText(name);
 });
+
+test("about section names whose LinkedIn and GitHub each link is, keeping the visible text", async ({ page }) => {
+  await openHome(page);
+  for (const t of team) {
+    for (const l of t.links) {
+      const link = page.locator("#about").getByRole("link", { name: `${t.name} on ${l.label}`, exact: true });
+      await expect(link).toHaveAttribute("href", l.href);
+      await expect(link).toHaveText(l.label);
+    }
+  }
+});
+
+test("training curves load after the page (not in the server HTML) and each chart has a clear accessible name", async ({ page, request }) => {
+  expect(await (await request.get("/")).text()).not.toContain("recharts-wrapper");
+  await openHome(page);
+  const performance = page.locator("#performance");
+  await performance.scrollIntoViewIfNeeded();
+  for (const name of ["Training and validation loss by epoch", "Training and validation accuracy by epoch"]) {
+    await expect(performance.getByRole("application", { name, exact: true })).toBeVisible();
+  }});
 
 test("contact form has name, email and message fields and a submit button", async ({ page }) => {
   const formspree: string[] = [];

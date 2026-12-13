@@ -225,7 +225,7 @@ export default function Home() {
                     <p className="leading-relaxed text-pretty">{t.bio}</p>
                     <p className="flex gap-4 text-sm font-medium">
                       {t.links.map((l) => (
-                        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="underline decoration-primary underline-offset-4 hover:text-primary">
+                        <a key={l.href} href={l.href} aria-label={`${t.name} on ${l.label}`} target="_blank" rel="noopener noreferrer" className="underline decoration-primary underline-offset-4 hover:text-primary">
                           {l.label}
                         </a>
                       ))}
