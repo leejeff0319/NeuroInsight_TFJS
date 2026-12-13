@@ -21,9 +21,9 @@ import { dedication, description, elusiveness, facts, mission, team, teamIntro }
 
 const sections = [
   { id: "problem", label: "The problem" },
+  { id: "models", label: "Models" },
   { id: "try", label: "Try a scan" },
   { id: "performance", label: "Performance" },
-  { id: "models", label: "Models" },
   { id: "about", label: "About us" },
   { id: "contact", label: "Contact" },
 ];
@@ -53,6 +53,10 @@ function onClickCapture(e: React.MouseEvent) {
   const target = href?.startsWith("#") && document.getElementById(href.slice(1));
   if (!target) return;
   e.preventDefault();
+  goToSection(target);
+}
+
+function goToSection(target: HTMLElement) {
   target.scrollIntoView({ behavior: scrollBehavior() });
   if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
   target.focus({ preventScroll: true });
@@ -60,6 +64,11 @@ function onClickCapture(e: React.MouseEvent) {
 
 export default function Home() {
   const active = useActiveSection(spyIds);
+  const [modelId, setModelId] = useState("mri");
+  const model = models.find((m) => m.id === modelId)!;
+  const modelLine = (
+    <p className="mt-4 text-sm text-muted-foreground">Model: {model.name}</p>
+  );
 
   // A visit or reload always starts at the top with the wave (an old #hash is dropped);
   // other pages keep the browser's own scroll restoration.
@@ -102,6 +111,56 @@ export default function Home() {
           </div>
         </section>
 
+        <section id="models" className={cn(sectionPad, "bg-sky")}>
+          <div className={wrap}>
+            <p className={eyebrow}>The models</p>
+            <h2 className={h2}>Choose a model</h2>
+            <p className={lead}>
+              One model is live today and two are planned. The model you pick runs in Try a scan and is the one
+              described under Performance.
+            </p>
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {models.map((m) => (
+                <article
+                  key={m.name}
+                  className={cn(
+                    "relative flex flex-col gap-4 rounded-3xl border bg-card p-6 has-[:focus-visible]:bg-primary/15",
+                    m.id === modelId && "border-primary ring-2 ring-primary",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-heading text-xl font-semibold">
+                      {m.links ? (
+                        <button
+                          type="button"
+                          aria-pressed={m.id === modelId}
+                          onClick={() => {
+                            setModelId(m.id);
+                            goToSection(document.getElementById("try")!);
+                          }}
+                          className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-3xl"
+                        >
+                          {m.name}
+                        </button>
+                      ) : (
+                        m.name
+                      )}
+                    </h3>
+                    <Badge variant={m.links ? "default" : "secondary"}>{m.links ? "Live" : "Coming soon"}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{m.description}</p>
+                  {m.links && (
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      <Link href="/approach/TensorFlow" className={cn(buttonVariants({ variant: "outline" }), "relative z-10")}>How we built it</Link>
+                      <Link href="/code/TensorFlow" className={cn(buttonVariants({ variant: "outline" }), "relative z-10")}>Model code</Link>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section id="try" className={sectionPad}>
           <div className={wrap}>
             <p className={eyebrow}>Try a scan</p>
@@ -110,69 +169,48 @@ export default function Home() {
               Pick a sample scan or upload your own. The model runs entirely in your browser, and your images never leave
               your device. For reference only, not a tool of diagnosis.
             </p>
-            <div className="mt-12">
-              <TensorFlowJS />
-            </div>
+            {modelLine}
+            {modelId === "mri" && (
+              <div className="mt-12">
+                <TensorFlowJS />
+              </div>
+            )}
           </div>
         </section>
 
         <section id="performance" className={cn(sectionPad, "bg-sky")}>
           <div className={wrap}>
             <p className={eyebrow}>How it performs</p>
-            <h2 className={h2}>99% accuracy on 448 test images</h2>
-            <p className={lead}>
-              An EfficientNetV2-B3 base with extra convolution, batch normalization and dropout layers, trained by
-              transfer learning for 16 epochs.
-            </p>
-            <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
-              {facts.map(([label, value]) => (
-                <div key={label} className="flex flex-col-reverse gap-1 border-t border-foreground/15 pt-4">
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="font-heading text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl xl:text-[1.75rem]">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-14 grid gap-6">
-              <div className="rounded-3xl bg-card p-5 sm:p-8">
-                <TrainingCurves />
-              </div>
-              <div className="rounded-3xl bg-card p-5 sm:p-8">
-                <ConfusionMatrix />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="models" className={sectionPad}>
-          <div className={wrap}>
-            <p className={eyebrow}>The models</p>
-            <h2 className={h2}>One model live, two in the works</h2>
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {models.map((m) => (
-                <article key={m.name} className="flex flex-col overflow-hidden rounded-3xl border bg-card">
-                  <div className="flex h-40 items-center justify-center bg-white px-8">
-                    <Image src={m.src} width={m.width} height={m.height} alt={m.alt} className="max-h-24 w-auto object-contain" />
-                  </div>
-                  <div className="flex flex-1 flex-col gap-4 p-6">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-heading text-xl font-semibold">{m.name}</h3>
-                      <Badge variant={m.links ? "default" : "secondary"}>{m.links ? "Live" : "Coming soon"}</Badge>
+            {modelId === "mri" && (
+              <>
+                <h2 className={h2}>99% accuracy on 448 test images</h2>
+                <p className={lead}>
+                  An EfficientNetV2-B3 base with extra convolution, batch normalization and dropout layers, trained by
+                  transfer learning for 16 epochs.
+                </p>
+                {modelLine}
+                <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
+                  {facts.map(([label, value]) => (
+                    <div key={label} className="flex flex-col-reverse gap-1 border-t border-foreground/15 pt-4">
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="font-heading text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl xl:text-[1.75rem]">{value}</dd>
                     </div>
-                    {m.links && (
-                      <div className="mt-auto flex flex-wrap gap-2">
-                        <a href="#try" className={buttonVariants()}>Try the model</a>
-                        <Link href="/approach/TensorFlow" className={buttonVariants({ variant: "outline" })}>How we built it</Link>
-                        <Link href="/code/TensorFlow" className={buttonVariants({ variant: "outline" })}>Model code</Link>
-                      </div>
-                    )}
+                  ))}
+                </dl>
+                <div className="mt-14 grid gap-6">
+                  <div className="rounded-3xl bg-card p-5 sm:p-8">
+                    <TrainingCurves />
                   </div>
-                </article>
-              ))}
-            </div>
+                  <div className="rounded-3xl bg-card p-5 sm:p-8">
+                    <ConfusionMatrix />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </section>
 
-        <section id="about" className={cn(sectionPad, "bg-sky")}>
+        <section id="about" className={sectionPad}>
           <div className={wrap}>
             <p className={eyebrow}>About us</p>
             <h2 className={h2}>Two brothers, one passion</h2>

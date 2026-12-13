@@ -169,6 +169,55 @@ test("the result describes the predicted class with a cited source, and shows no
   await expect(result.getByRole("link")).toHaveCount(0);
 });
 
+test("a high tumor score on an uploaded scan advises a doctor and links to hospitals on Google Maps; Normal and built-in samples get no such note", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(240_000);
+  // The site must never ask for the visitor's location: record any geolocation call.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __geoCalls: number };
+    w.__geoCalls = 0;
+    const geo = navigator.geolocation;
+    if (!geo) return;
+    for (const name of ["getCurrentPosition", "watchPosition"] as const) {
+      const original = geo[name].bind(geo) as (...args: unknown[]) => unknown;
+      Object.defineProperty(geo, name, { value: (...args: unknown[]) => { w.__geoCalls++; return original(...args); } });
+    }
+  });
+  await open(page, "/");
+  const advice = page.getByRole("alert").filter({ hasText: "A high score is not a diagnosis" });
+  const upload = async (index: number) => {
+    await page.getByLabel("MRI image").setInputFiles(path.join(__dirname, "..", "public", samples[index].src));
+    await page.getByRole("button", { name: "Analyze Image" }).click();
+    await expect(page.getByText(`Predicted class: ${samples[index].label}`, { exact: true })).toBeVisible({ timeout: 120_000 });
+  };
+
+  // An uploaded tumor scan (sample 1's file, but not picked as a sample).
+  const label = samples[0].label;
+  expect(label).not.toBe("Normal");
+  await upload(0);
+  await expect(page.getByText(/^Known label:/)).toHaveCount(0);
+  await expect(advice).toBeVisible();
+  await expect(advice).toContainText(`for ${label.toLowerCase()}.`);
+  await expect(advice).toContainText("A score like this cannot confirm or rule out a tumor.");
+  const maps = advice.getByRole("link", { name: "Find hospitals near you on Google Maps" });
+  await expect(maps).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=hospital+neurology+near+me");
+  await expect(maps).toHaveAttribute("target", "_blank");
+  // Between the class description and the top-three list.
+  expect(
+    await advice.evaluate((el, label) => [el.previousElementSibling?.textContent?.includes(`About ${label.toLowerCase()}:`), el.nextElementSibling?.getAttribute("aria-label")], label),
+  ).toEqual([true, "Top three predictions"]);
+
+  // An uploaded Normal scan.
+  expect(samples[2].label).toBe("Normal");
+  await upload(2);
+  await expect(advice).toHaveCount(0);
+
+  // A built-in sample of the same tumor scan.
+  await analyse(page, 0);
+  await expect(advice).toHaveCount(0);
+
+  expect(await page.evaluate(() => (window as unknown as { __geoCalls: number }).__geoCalls)).toBe(0);
+});
+
 test("a heatmap over the preview is off by default, shows what drove the prediction when turned on, and clears for a new scan", { tag: "@heavy" }, async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "/");

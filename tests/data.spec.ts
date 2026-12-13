@@ -5,9 +5,21 @@ import { BEST_EPOCH, classes, confusion, epochs, report, reportSummary } from ".
 import { classInfo, classNames, samples } from "../lib/samples";
 import { brainFacts, greetings, name, portraitFacts } from "../components/home/content";
 import type { TodoGroup } from "../app/(site)/todo/actions";
+import { models } from "../lib/models";
 
 // Data checks without a browser (desktop project only).
 const publicDir = path.join(__dirname, "..", "public");
+
+test("the live model has a hospital-advice threshold between 0.5 and 1, and planned models have none", () => {
+  for (const m of models) {
+    if (m.id === "mri") {
+      expect(m.adviseAbove).toBeGreaterThan(0.5);
+      expect(m.adviseAbove).toBeLessThan(1);
+    } else {
+      expect(m.adviseAbove, m.id).toBeUndefined();
+    }
+  }
+});
 
 test("confusion matrix is 15x15, sums to 448, and its rows match the report's support", () => {
   expect(confusion).toHaveLength(15);

@@ -5,9 +5,9 @@ import { expectNoHorizontalOverflow, expectSectionAtTop, openHome, scrollToY, tr
 // Section ids, their eyebrow titles and pill-nav labels, in page order.
 const sections = [
   { id: "problem", title: "The problem", nav: "The problem" },
+  { id: "models", title: "The models", nav: "Models" },
   { id: "try", title: "Try a scan", nav: "Try a scan" },
   { id: "performance", title: "How it performs", nav: "Performance" },
-  { id: "models", title: "The models", nav: "Models" },
   { id: "about", title: "About us", nav: "About us" },
   { id: "contact", title: "Contact", nav: "Contact" },
 ];
@@ -32,7 +32,7 @@ test("home page has title, description, og:image and favicon metadata", async ({
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /brain_logo\.jpg/);
 });
 
-test("sections appear in order: problem, try, performance, models, about, contact", async ({ page }) => {
+test("sections appear in order: problem, models, try, performance, about, contact", async ({ page }) => {
   await openHome(page);
   const ids = await page.locator("main > section[id]").evaluateAll((els) => els.map((e) => e.id));
   expect(ids).toEqual(["top", ...sections.map((s) => s.id)]);
@@ -162,19 +162,30 @@ test("statistics count up to 324,095 / 248,964 / 11th / 31%, each links its sour
   for (const s of stats) expect(problemSources).toContainEqual(s.source);
 });
 
-test("models section: TensorFlow links to its approach and code pages, PyTorch and FastAI are coming soon", async ({ page }) => {
+test("models section: the MRI Scan Classifier is selected by default and links to its approach and code pages, Symptom Checker and CT Scan Classifier are coming soon", async ({ page }) => {
   await openHome(page);
   const cards = page.locator("#models article");
   await expect(cards).toHaveCount(3);
-  const tf = cards.filter({ hasText: "TensorFlow Model" });
-  await expect(tf.getByRole("link", { name: "How we built it" })).toHaveAttribute("href", "/approach/TensorFlow");
-  await expect(tf.getByRole("link", { name: "Model code" })).toHaveAttribute("href", "/code/TensorFlow");
-  await expect(tf.getByRole("link", { name: "Try the model" })).toHaveAttribute("href", "#try");
-  for (const name of ["PyTorch Model", "FastAI Model"]) {
+  await expect(page.locator("#models img")).toHaveCount(0);
+  const mri = cards.filter({ hasText: "MRI Scan Classifier" });
+  await expect(mri.getByRole("link", { name: "How we built it" })).toHaveAttribute("href", "/approach/TensorFlow");
+  await expect(mri.getByRole("link", { name: "Model code" })).toHaveAttribute("href", "/code/TensorFlow");
+  await expect(mri.getByRole("button", { name: "MRI Scan Classifier" })).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["Symptom Checker", "CT Scan Classifier"]) {
     const card = cards.filter({ hasText: name });
     await expect(card.getByText("Coming soon")).toBeVisible();
     await expect(card.getByRole("link")).toHaveCount(0);
+    await expect(card.getByRole("button")).toHaveCount(0);
   }
+  // Try a scan and Performance name the model in use; the picker sits right above, so no Change link.
+  for (const id of ["try", "performance"]) {
+    const line = page.locator(`#${id} p`, { hasText: /^Model: / });
+    await expect(line).toHaveText("Model: MRI Scan Classifier");
+    await expect(line.getByRole("link")).toHaveCount(0);
+  }
+  // Clicking anywhere on the live card takes the visitor to Try a scan.
+  await mri.click();
+  await expectSectionAtTop(page, "try");
 });
 
 test("about section shows the dedication naming the hero character", async ({ page }) => {
