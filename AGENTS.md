@@ -18,7 +18,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Tests
 
-- Run `npm test` (Playwright, see `tests/README.md`) before finishing any change, and report the result.
+- Run `npm test` (Playwright, the quick set; see `tests/README.md`) after any change, and report the result.
+- Run `npm run test:full` (everything, including the `@heavy` 3D hero and model tests) before committing or
+  opening a PR, and whenever the hero, the classifier, or shared layout code changes. CI runs the full suite.
 - Never delete, skip (`.skip`, `.fixme`, `.only`) or loosen a test unless the feature it covers is removed or the owner says so.
 - When a test fails, fix the code. Update an expectation only when the behaviour change is intended, and say so.
 - Add tests with every new feature.

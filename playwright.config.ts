@@ -1,12 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end tests against the production build on port 3100 (port 3000 is left to `next dev`).
-// See tests/README.md.
-const PORT = 3100;
+// TEST_PORT overrides it (e.g. a second checkout running its own tests). See tests/README.md.
+const PORT = Number(process.env.TEST_PORT ?? 3100);
 
-// Lets WebGL (the 3D hero, TensorFlow.js) run in headless Chromium through SwiftShader.
+const webgl = process.env.PW_WEBGL ?? (process.env.CI ? "software" : "gpu");
 const launchOptions = {
-  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  args:
+    webgl === "software"
+      ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+      : ["--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"],
 };
 
 export default defineConfig({
@@ -14,7 +17,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: true,
-  // Every page with the 3D hero renders WebGL on the CPU (SwiftShader); more workers starve each other.
+  // Kept low: in software WebGL (CI) every page with the 3D hero renders on the CPU, and more workers
+  // starve each other. On the GPU two workers are still light (about 20% CPU on the development PC).
   workers: 2,
   forbidOnly: true,
   retries: 0,
@@ -37,7 +41,8 @@ export default defineConfig({
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 390, height: 844 },
-        deviceScaleFactor: 2,
+        // 1x, not the phone's real 2x: no test depends on it, and it quarters the pixels WebGL renders.
+        deviceScaleFactor: 1,
         isMobile: true,
         hasTouch: true,
         launchOptions,

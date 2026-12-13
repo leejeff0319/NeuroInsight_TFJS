@@ -14,10 +14,13 @@ One-time setup (downloads the Chromium the tests use):
 npx playwright install chromium
 ```
 
-Then, after any edit:
+The tests are split by a `@heavy` tag: the 3D hero (`hero.spec.ts`) and the classifier tests that
+download and run the model are heavy; everything else is quick. No test is left out of `test:full`.
 
 ```sh
-npm test                                  # build, start on port 3100, run everything
+npm test                                  # after any edit: build, start on port 3100, quick set
+npm run test:full                         # everything; before committing or opening a PR
+npm run test:heavy                        # only the @heavy tests
 npx playwright test tests/hero.spec.ts    # one file
 npx playwright test -g "theme toggle"     # tests whose name matches
 npx playwright test --project=desktop     # only the desktop project (or mobile)
@@ -27,14 +30,19 @@ npx playwright show-report                # open the last HTML report
 
 `npm test` runs `npm run build` and `next start -p 3100` itself (port 3000 stays free for
 `npm run dev`). If something already serves port 3100 it is reused instead, so stop a stale server
-there or it will test old code. A full run takes about 10 to 12 minutes on the development PC
-(two workers); the build is about a minute of that, and the 3D hero tests are most of the rest.
-Other heavy work on the PC at the same time (a browser tab with the 3D hero open, for one) slows
-the hero tests further.
+there or it will test old code. `TEST_PORT=3200 npm test` uses another port (for a second checkout).
+The build is about a minute of every run. Other heavy work on the PC at the same time (a browser tab
+with the 3D hero open, for one) slows the hero tests.
 
-Every test runs in two projects: `desktop` (1440x900) and `mobile` (390x844, touch, 2x pixels),
-except `data.spec.ts` (desktop only, no browser). WebGL runs on the CPU through SwiftShader,
-so the run is CPU heavy; `workers` in `playwright.config.ts` is kept low on purpose.
+Every test runs in two projects: `desktop` (1440x900) and `mobile` (390x844, touch, 1x pixels),
+except `data.spec.ts` (desktop only, no browser).
+
+WebGL (the 3D hero, TensorFlow.js) runs on the graphics card locally and in software (SwiftShader,
+on the CPU) on CI. `PW_WEBGL=software` or `PW_WEBGL=gpu` overrides that; without a usable GPU,
+`gpu` falls back to SwiftShader by itself. On the development PC (Radeon RX 6600) the hero spec on
+desktop takes about 28 s with the GPU against about 50 s and 13 times the CPU time in software.
+The hero tests are therefore much slower on CI: their timeouts are set at the top of
+`hero.spec.ts` (`test.describe.configure` and `expect`), the global ones in `playwright.config.ts`.
 
 Reports: `playwright-report/` (HTML) and, for failures, traces and screenshots in `test-results/`.
 Both are git-ignored. Open a trace with `npx playwright show-trace <path to trace.zip>`.
@@ -50,7 +58,8 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his
   speech bubble (greeting, portrait fact and a cited brain fact per stage, picked by `Math.random`;
   the brain fact only with the hotspots and never without its source; on screen and clear of the
-  title, nav, dots and hotspots with the longest and shortest fact; never blocking clicks on the
+  title, nav, dots and hotspots with the longest and shortest fact, and with a long message on a
+  phone and at tablet sizes; never blocking clicks on the
   hotspots, its source or him; a click or Enter on it shows another message from the same list, none
   repeated until all are seen, a single greeting staying put), reduced
   motion, the still-image fallback without WebGL, and three.js not loading on other pages.
@@ -76,4 +85,5 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
    `data-scene`).
 4. Wait with `expect(...)` / `expect.poll(...)`, not fixed sleeps. Tests must pass on their own and
    in any order.
-5. Run `npm test` and make sure it passes on both projects.
+5. Tag it `{ tag: "@heavy" }` if it renders the 3D hero at length or downloads the model.
+6. Run `npm test` (and `npm run test:full` for heavy tests) and make sure it passes on both projects.
