@@ -51,6 +51,7 @@ export default function SpeechBubble({
   const fact = brain[0];
   const [shown, next, canCycle, index] = say === "body" ? body : say === "portrait" ? portrait : say === "brain" ? brain : [null, undefined, false, -1];
   const text = typeof shown === "string" ? shown : shown?.text;
+  const [taught, setTaught] = useState(false);
   return (
     <div ref={ref} aria-live="polite" data-side={side} className={cn("group pointer-events-none absolute w-max", className)}>
       <AnimatePresence mode="wait" initial={!reduce}>
@@ -58,7 +59,14 @@ export default function SpeechBubble({
           <motion.div
             key={`${say}-${index}`}
             data-testid="speech-bubble"
-            onClick={canCycle ? next : undefined}
+            onClick={
+              canCycle
+                ? () => {
+                    next?.();
+                    setTaught(true);
+                  }
+                : undefined
+            }
             initial={reduce ? false : { opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
@@ -90,6 +98,12 @@ export default function SpeechBubble({
                 >
                   {fact.source}
                 </a>
+              </p>
+            )}
+            {canCycle && !taught && (
+              <p aria-hidden className="text-xs text-muted-foreground">
+                <span className="pointer-fine:hidden">Tap for another</span>
+                <span className="hidden pointer-fine:inline">Click for another</span>
               </p>
             )}
             <span

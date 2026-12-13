@@ -94,7 +94,8 @@
       },
       {
         "text": "Check long messages on a phone and at tablet sizes after any bubble change",
-        "detail": "Keep brain facts under about 150 characters. At 1024 x 768 the Contact hotspot sits right against the stage dots."
+        "detail": "Keep brain facts under about 150 characters. At 1024 x 768 the Contact hotspot sits right against the stage dots.",
+        "done": true
       }
     ]
   },

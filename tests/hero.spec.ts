@@ -507,6 +507,43 @@ test("the body bubble cycles only with more than one greeting", { tag: "@heavy" 
   expect(await kept).toBe(true);
 });
 
+// The "tap / click for another" hint, in either wording (only one shows, by the kind of pointer).
+const hint = (page: Page) => bubble(page).getByText(/^(Tap|Click) for another$/);
+
+test("a list with more than one message hints that the bubble shows another, until any bubble has been cycled once", { tag: "@heavy" }, async ({ page, isMobile }) => {
+  const [word, other] = isMobile ? ["Tap", "Click"] : ["Click", "Tap"];
+  const expectHint = async (shown: boolean) => {
+    if (!shown) return expect(hint(page)).toHaveCount(0);
+    await expect(bubble(page).getByText(`${word} for another`, { exact: true })).toBeVisible();
+    await expect(bubble(page).getByText(`${other} for another`, { exact: true })).toBeHidden();
+  };
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  await expectHint(greetings.length > 1);
+
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expectHint(portraitFacts.length > 1);
+  if (portraitFacts.length > 1) await expect(bubble(page).getByRole("button")).toHaveAccessibleName((await said(page).textContent())!);
+
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  const fact = await expectCitedBrainFact(page);
+  if (brainFacts.length < 2) return expectHint(false);
+  await expectHint(true);
+  // Under the source line.
+  const [source, line] = await Promise.all([bubble(page).getByRole("link").boundingBox(), bubble(page).getByText(`${word} for another`).boundingBox()]);
+  expect(line!.y).toBeGreaterThanOrEqual(source!.y + source!.height);
+
+  // One click teaches it: gone in this bubble and in the other stage's.
+  await clickBubble(page);
+  await expect(said(page)).not.toHaveText(fact!);
+  await expectHint(false);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expectHint(false);
+});
+
 test.describe("reduced motion", { tag: "@heavy" }, () => {
   test.use({ reducedMotion: "reduce" });
 

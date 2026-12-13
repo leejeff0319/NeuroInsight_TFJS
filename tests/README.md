@@ -62,7 +62,8 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   title, nav, dots and hotspots with the longest and shortest fact, and with a long message on a
   phone and at tablet sizes; never blocking clicks on the
   hotspots, its source or him; a click or Enter on it shows another message from the same list, none
-  repeated until all are seen, a single greeting staying put), reduced
+  repeated until all are seen, a single greeting staying put; a "Tap/Click for another" hint until the
+  first such click), reduced
   motion, the still-image fallback without WebGL, and three.js not loading on other pages.
 - `classifier.spec.ts`: the MRI classifier on `/` and `/approach/TensorFlow`: no model download on
   open, every sample scan predicted as its known label (desktop: all six; mobile: one), progress
