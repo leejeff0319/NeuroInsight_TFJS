@@ -1,6 +1,7 @@
 // The hero character's speech bubble, one list per stage: greetings (body), portraitFacts (portrait)
 // and brainFacts (brain). Add a line to a list to add a message. One message per stage is picked at
-// random on each page load and stays the same for that visit; an empty list shows no bubble there.
+// random on each page load and stays the same for that visit until a click on the bubble shows another
+// message from the same list; an empty list shows no bubble there.
 
 export const name = "Yonghyun Lee";
 

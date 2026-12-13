@@ -342,6 +342,84 @@ test("the bubble never takes the pointer: the hotspots and its source link are h
   }
 });
 
+// Clicks the settled bubble (it sways with him every frame, so not waiting for it to be still).
+async function clickBubble(page: Page) {
+  await expect.poll(() => bubble(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await bubble(page).click({ force: true });
+}
+// True if the bubble on screen now is still there, fully shown with the same text, 0.6 s later (a swap
+// would have faded it out and replaced it by then).
+const bubbleKept = (page: Page, text: string) =>
+  bubble(page).evaluate(
+    (el, text) =>
+      new Promise<boolean>((resolve) => {
+        const t0 = performance.now();
+        const tick = () =>
+          performance.now() - t0 < 600
+            ? requestAnimationFrame(tick)
+            : resolve(el.isConnected && getComputedStyle(el).opacity === "1" && el.querySelector("p")!.textContent === text);
+        tick();
+      }),
+    text,
+  );
+
+test("clicking the portrait bubble shows every portrait fact once before any repeats, then another one (Enter on it too)", async ({ page }) => {
+  await openHome(page);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  if (portraitFacts.length < 2) {
+    await expect(bubble(page).getByRole("button")).toHaveCount(0);
+    return;
+  }
+  const seen = [(await said(page).textContent())!];
+  for (let n = 1; n <= portraitFacts.length; n++) {
+    if (n === 1) await bubble(page).getByRole("button").press("Enter");
+    else await clickBubble(page);
+    await expect(said(page)).not.toHaveText(seen.at(-1)!);
+    await expect(said(page)).toHaveText(oneOf(portraitFacts));
+    seen.push((await said(page).textContent())!);
+  }
+  expect(new Set(seen.slice(0, portraitFacts.length)).size).toBe(portraitFacts.length);
+  expect(seen.at(-1)).not.toBe(seen.at(-2));
+});
+
+test("clicking the brain bubble shows another fact with its own source; clicking the source does not", async ({ page, context }) => {
+  // The source opens in a new tab: keep it off the network.
+  await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await openHome(page);
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  let fact = await expectCitedBrainFact(page);
+  for (let n = 0; n < 3; n++) {
+    await clickBubble(page);
+    await expect(said(page)).not.toHaveText(fact!);
+    fact = await expectCitedBrainFact(page);
+  }
+  await expect.poll(() => bubble(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  const popup = context.waitForEvent("page");
+  const kept = bubbleKept(page, fact!);
+  await bubble(page).getByRole("link").click({ force: true });
+  await (await popup).close();
+  expect(await kept).toBe(true);
+});
+
+test("the body bubble cycles only with more than one greeting", async ({ page }) => {
+  await openHome(page);
+  await expect(said(page)).toHaveText(oneOf(greetings));
+  const text = (await said(page).textContent())!;
+  if (greetings.length > 1) {
+    await clickBubble(page);
+    await expect(said(page)).not.toHaveText(text);
+    return;
+  }
+  await expect(bubble(page).getByRole("button")).toHaveCount(0);
+  await expect.poll(() => bubble(page).evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  // (A pointer click would pass through to him and move on to the portrait, the test above.)
+  const kept = bubbleKept(page, text);
+  await bubble(page).dispatchEvent("click");
+  expect(await kept).toBe(true);
+});
+
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
