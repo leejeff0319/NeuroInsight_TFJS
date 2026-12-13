@@ -1,3 +1,162 @@
+// The hero character's speech bubble, one list per stage: greetings (body), portraitFacts (portrait)
+// and brainFacts (brain). Add a line to a list to add a message. One message per stage is picked at
+// random on each page load and stays the same for that visit until a click on the bubble shows another
+// message from the same list; an empty list shows no bubble there.
+
+export const name = "Yonghyun Lee";
+
+// The hero's stage dots, per stage.
+export const stageDots = { body: "Welcome", portrait: "About me", brain: "Explore" };
+
+// To add another greeting, add a line such as: `Hi there. I am ${name}.`,
+export const greetings = [`Hello, nice to meet you. My name is ${name}.`];
+
+// Fun facts about him, plain text. Commented-out lines are waiting for the owner to confirm them.
+export const portraitFacts = [
+  "I like to read and play golf with my friends in my free time.",
+  "My favorite dish is the beef tartare.",
+  // "I am an architect, and one of my biggest works include the {tower name}",
+  // "I was born in {hometown}",
+  "I have a loving wife, twin sons, and twin nephews!",
+];
+
+// Every brain fact must cite the exact page it came from and say no more than that page says; verify it
+// there before adding.
+export const brainFacts = [
+  {
+    text: "Did you know? Researchers counted about 86 billion neurons in the adult human brain.",
+    source: "Azevedo et al., Journal of Comparative Neurology (2009)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/19226510/",
+  },
+  {
+    text: "Fun fact: Only about 19% of the brain's neurons are in the cerebral cortex, even though the cortex makes up about 82% of the brain's mass.",
+    source: "Azevedo et al., Journal of Comparative Neurology (2009)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/19226510/",
+  },
+  {
+    text: "Fun fact: Astrocytes are star-shaped brain cells that help keep nerve cells healthy.",
+    source: "National Cancer Institute, Adult Central Nervous System Tumors Treatment (PDQ), Patient Version",
+    url: "https://www.cancer.gov/types/brain/patient/adult-brain-treatment-pdq",
+  },
+  {
+    text: "Did you know? There are more than 100 distinct types of primary brain tumors.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Here is some good news: Approximately 74% of all brain tumors are benign.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "More than 1.3 million Americans are estimated to be living with a primary brain tumor.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Brain tumor fact: The median age at diagnosis for a primary brain tumor is 62 years.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Brain tumors are the most commonly diagnosed solid cancer in children ages 0 to 14.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Did you know? The five-year relative survival rate for all primary brain tumors is 75.8%.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Here is why research matters: Only a few treatments have ever been approved for the more than 100 types of brain tumors.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Did you know? Metastatic brain tumors, which start in another part of the body and spread to the brain, are more common than primary brain tumors.",
+    source: "National Cancer Institute, Adult Central Nervous System Tumors Treatment (PDQ), Patient Version",
+    url: "https://www.cancer.gov/types/brain/patient/adult-brain-treatment-pdq",
+  },
+  {
+    text: "Did you know? Meningiomas are the most common primary non-malignant brain tumor.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Meningiomas arise from meningeal cells, so they tend to occur along the surface of the brain.",
+    source: "National Cancer Institute, Meningioma",
+    url: "https://www.cancer.gov/rare-brain-spine-tumor/tumors/meningioma",
+  },
+  {
+    text: "Brain tumor fact: Grade 1 meningiomas are more common in females, but grades 2 and 3 occur more often in males.",
+    source: "National Cancer Institute, Meningioma",
+    url: "https://www.cancer.gov/rare-brain-spine-tumor/tumors/meningioma",
+  },
+  {
+    text: "Did you know? Pituitary adenomas are benign tumors on the pituitary gland, and they make up 10% to 15% of all tumors that develop within the skull.",
+    source: "Cleveland Clinic, Pituitary Adenomas",
+    url: "https://my.clevelandclinic.org/health/diseases/15328-pituitary-adenomas",
+  },
+  {
+    text: "A vestibular schwannoma is a benign, usually slow-growing tumor that develops from the balance and hearing nerves supplying the inner ear.",
+    source: "National Institute on Deafness and Other Communication Disorders, Vestibular Schwannoma",
+    url: "https://www.nidcd.nih.gov/health/vestibular-schwannoma-acoustic-neuroma-and-neurofibromatosis",
+  },
+  {
+    text: "Brain tumor fact: Astrocytoma is the most common glioma.",
+    source: "Cleveland Clinic, Astrocytoma",
+    url: "https://my.clevelandclinic.org/health/diseases/17863-astrocytoma",
+  },
+  {
+    text: "Medulloblastomas most commonly form in the cerebellum, the bottom part of the brain located at the back of the skull.",
+    source: "National Cancer Institute, Medulloblastoma",
+    url: "https://www.cancer.gov/rare-brain-spine-tumor/tumors/medulloblastoma",
+  },
+  {
+    text: "Did you know? Seventy percent of medulloblastoma cases occur in children and 30 percent occur in adults.",
+    source: "National Cancer Institute, Medulloblastoma",
+    url: "https://www.cancer.gov/rare-brain-spine-tumor/tumors/medulloblastoma",
+  },
+  {
+    text: "Ependymomas often occur near the ventricles in the brain and the central canal of the spinal cord.",
+    source: "National Cancer Institute, Ependymoma",
+    url: "https://www.cancer.gov/rare-brain-spine-tumor/tumors/ependymoma",
+  },
+  {
+    text: "What is in a name? Oligodendrogliomas are called that because their cells resemble oligodendrocytes, a type of brain cell.",
+    source: "National Cancer Institute, Oligodendroglioma",
+    url: "https://www.cancer.gov/rare-brain-spine-tumor/tumors/oligodendroglioma",
+  },
+  {
+    text: "Glioblastoma is the most commonly occurring primary malignant brain tumor, accounting for 13.7% of all tumors and 52.2% of all malignant tumors.",
+    source: "National Brain Tumor Society, Brain Tumor Facts",
+    url: "https://braintumor.org/brain-tumors/about-brain-tumors/brain-tumor-facts/",
+  },
+  {
+    text: "Did you know? Glioblastoma is a brain tumor that starts in glial cells called astrocytes.",
+    source: "Cleveland Clinic, Glioblastoma (GBM)",
+    url: "https://my.clevelandclinic.org/health/diseases/17032-glioblastoma",
+  },
+  {
+    text: "Glioblastomas are grade 4 gliomas, the highest grade, which means they are the fastest-growing glioma.",
+    source: "Cleveland Clinic, Glioblastoma (GBM)",
+    url: "https://my.clevelandclinic.org/health/diseases/17032-glioblastoma",
+  },
+  {
+    text: "Brain tumor fact: Glioblastoma most often affects people ages 45 to 70, and the average age at diagnosis is 64.",
+    source: "Cleveland Clinic, Glioblastoma (GBM)",
+    url: "https://my.clevelandclinic.org/health/diseases/17032-glioblastoma",
+  },
+  {
+    text: "Glioblastoma invades nearby brain tissue, but generally does not spread to distant organs.",
+    source: "American Association of Neurological Surgeons, Glioblastoma Multiforme",
+    url: "https://www.aans.org/patients/conditions-treatments/glioblastoma-multiforme/",
+  },
+];
+
+export type BrainFact = (typeof brainFacts)[number];
+
 // Real copy and figures for the home page, taken from the previous home page,
 // app/(site)/about/page.tsx and app/(site)/approach/TensorFlow/page.tsx.
 

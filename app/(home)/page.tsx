@@ -172,7 +172,7 @@ export default function Home() {
         <section id="about" className={cn(sectionPad, "bg-sky")}>
           <div className={wrap}>
             <p className={eyebrow}>About us</p>
-            <h2 className={h2}>Two brothers, one personal project</h2>
+            <h2 className={h2}>Two brothers, one passion</h2>
             <p className={lead}>{teamIntro}</p>
             <div className="mt-12 grid gap-10 md:grid-cols-2">
               {team.map((t) => (
@@ -252,15 +252,20 @@ function PillNav({ active }: { active: string | null }) {
   );
 }
 
-// Hero 400vh = 300vh of scroll: the scene takes the first 200vh (as at 300vh before), then one screen of hold.
-const SCENE = 2 / 3;
+const MOVE_VH = 100;
+const PORTRAIT_HOLD_VH = 75;
+const BRAIN_HOLD_VH = 100;
+const SCROLL_VH = MOVE_VH + PORTRAIT_HOLD_VH + MOVE_VH + BRAIN_HOLD_VH;
+const AT_PORTRAIT = MOVE_VH / SCROLL_VH;
+const PORTRAIT_END = (MOVE_VH + PORTRAIT_HOLD_VH) / SCROLL_VH;
+const AT_BRAIN = (2 * MOVE_VH + PORTRAIT_HOLD_VH) / SCROLL_VH;
 
 function Hero() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  // The scene (0 body, 0.5 portrait, 1 brain) plays over the first SCENE of the scroll; the rest holds the brain.
-  const p = useTransform(scrollYProgress, [0, SCENE], [0, 1]);
+  // The scene: 0 body, 0.5 portrait (held), 1 brain (held).
+  const p = useTransform(scrollYProgress, [0, AT_PORTRAIT, PORTRAIT_END, AT_BRAIN], [0, 0.5, 0.5, 1]);
   const [phase, setPhase] = useState(0);
   useMotionValueEvent(p, "change", (v) => setPhase(v < 0.24 ? 0 : v < 0.74 ? 1 : 2));
 
@@ -270,12 +275,12 @@ function Hero() {
     useTransform(p, [0.78, 0.88], [0, 1]),
   ];
 
-  // A stage dot scrolls to the matching point of the scene.
+  // A stage dot scrolls to the start of that stage's hold (the top for the body).
   const goTo = (stage: number) => {
     const el = ref.current;
     if (!el) return;
     const top = window.scrollY + el.getBoundingClientRect().top;
-    window.scrollTo({ top: top + (stage / 2) * SCENE * (el.offsetHeight - window.innerHeight), behavior: scrollBehavior() });
+    window.scrollTo({ top: top + [0, AT_PORTRAIT, AT_BRAIN][stage] * (el.offsetHeight - window.innerHeight), behavior: scrollBehavior() });
   };
 
   // Reduced motion: no scroll-linked scene, a one-screen hero whose dots switch the stage.
@@ -329,18 +334,19 @@ function Hero() {
   }
 
   return (
-    <section id="top" ref={ref} className="h-[400vh]">
+    <section id="top" ref={ref} className="h-[475vh]">
       <div className="sticky top-0 h-dvh overflow-hidden">
         <HeroStage progress={p} onStageChange={goTo} hotspotLinks={hotspotLinks} className="absolute inset-0" />
         <div className={overlay}>
-          <div className={titleBox}>
+          {/* Only the current block takes clicks, and only its own height (the speech bubble can sit below it). */}
+          <div className={cn(titleBox, "pointer-events-none")}>
             {blocks.map((b, i) => (
               <motion.div
                 key={i}
                 style={{ opacity: copy[i] }}
                 inert={phase !== i}
                 data-hero-copy
-                className="col-start-1 row-start-1"
+                className="pointer-events-auto col-start-1 row-start-1 self-start"
               >
                 {b}
               </motion.div>

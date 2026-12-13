@@ -47,8 +47,13 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   source, the models section links, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
-  scroll to their section), hero copy per stage, the hello wave, eyes following the pointer,
-  reduced motion, the still-image fallback without WebGL, and three.js not loading on other pages.
+  scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his
+  speech bubble (greeting, portrait fact and a cited brain fact per stage, picked by `Math.random`;
+  the brain fact only with the hotspots and never without its source; on screen and clear of the
+  title, nav, dots and hotspots with the longest and shortest fact; never blocking clicks on the
+  hotspots, its source or him; a click or Enter on it shows another message from the same list, none
+  repeated until all are seen, a single greeting staying put), reduced
+  motion, the still-image fallback without WebGL, and three.js not loading on other pages.
 - `classifier.spec.ts`: the MRI classifier on `/` and `/approach/TensorFlow`: no model download on
   open, every sample scan predicted as its known label (desktop: all six; mobile: one), progress
   bar, file upload preview, drag and drop, model download failure and retry, the disclaimer.
@@ -58,7 +63,8 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   report, zoomable image), code highlighting and function-source popups, `/models` cards, and the
   removed `/designs` pages returning 404.
 - `data.spec.ts`: data without a browser: training results add up, sample scans exist and carry
-  model class names, the hero GLB has its animations, eyes and brain regions.
+  model class names, the hero GLB has its animations, eyes and brain regions, the speech bubble
+  texts (the greeting names Yonghyun Lee, every brain fact cites an https source).
 - `helpers.ts`: the few functions several specs share.
 
 ## Adding a test with a new feature

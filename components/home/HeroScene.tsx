@@ -53,6 +53,16 @@ const REGIONS: Record<HotspotId, string> = {
   contact: "Brain_Cerebellum",
 };
 const EYE_STENCIL = 1;
+const HEAD_HALF_W = 0.2;
+const MOUTH_Y = 1.32;
+const CHIN_Y = 1.25;
+const UNDER_EYES_Y = 1.4;
+const BRAIN_GAP = 16;
+const BRAIN_MIN_W = 280;
+const BUBBLE_GAP = 14;
+const BUBBLE_MIN_W = 200;
+const TAIL_UP = 28;
+const PAGE_X = 20;
 
 type Props = {
   p: MotionValue<number>;
@@ -60,6 +70,7 @@ type Props = {
   hot: HotspotId | null;
   onHot: (id: HotspotId | null) => void;
   links: RefObject<Partial<Record<HotspotId, HTMLAnchorElement | null>>>;
+  bubble: RefObject<HTMLDivElement | null>;
   onStageChange: (stage: number) => void;
   onReady: () => void;
   onFail: () => void;
@@ -98,7 +109,7 @@ export default function HeroScene(props: Props) {
 const smooth = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
 const isBrain = (m: THREE.Material) => m.name.startsWith("Brain_");
 
-function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }: Props & { box: RefObject<HTMLDivElement | null> }) {
+function Character({ p, reduce, hot, onHot, links, bubble, onStageChange, onReady, box }: Props & { box: RefObject<HTMLDivElement | null> }) {
   const { scene, animations } = useGLTF(MODEL, false, false);
   const { camera, size } = useThree();
 
@@ -194,6 +205,10 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
     };
     measure();
     document.fonts.ready.then(measure);
+    // ...and again when a block reflows (a web font arriving late changes its line breaks).
+    const ro = new ResizeObserver(measure);
+    document.querySelectorAll("[data-hero-copy]").forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
   }, [size.width, size.height, box]);
 
   const shadow = useMemo(() => {
@@ -210,7 +225,7 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
   const shadowMat = useRef<THREE.MeshBasicMaterial>(null);
 
   const t = useMemo(
-    () => ({ base: rig.head.quaternion.clone(), target: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), e: new THREE.Euler(), look: { x: 0, y: 0 } }),
+    () => ({ base: rig.head.quaternion.clone(), target: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), e: new THREE.Euler(), box: new THREE.Box3(), look: { x: 0, y: 0 } }),
     [rig],
   );
 
@@ -287,6 +302,7 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
     cam.updateMatrixWorld();
 
     // Hotspots: centred on their regions' screen positions, pushed apart, kept on screen.
+    let spots: { x: number; y: number; w: number; h: number }[] = [];
     if (v > 0.8) {
       const items = (Object.keys(rig.regions) as HotspotId[]).flatMap((id) => {
         const el = links.current[id];
@@ -306,6 +322,82 @@ function Character({ p, reduce, hot, onHot, links, onStageChange, onReady, box }
         m.el.style.left = `${m.x}px`;
         m.el.style.top = `${m.y}px`;
       }
+      spots = items;
+    }
+
+    const el = bubble.current;
+    if (el && (v < FADE[1] || v > 0.8)) {
+      const clamp = THREE.MathUtils.clamp;
+      const toPx = (s: THREE.Vector3) => [((s.x + 1) / 2) * W, ((1 - s.y) / 2) * H];
+      const px = (x: number, y: number) => toPx(rig.Head.localToWorld(t.v.set(x, y, 0)).project(cam));
+      const cs = c[v < 0.3 ? 0 : v < 0.62 ? 1 : 2] ?? c[0];
+      const minTop = wide ? NAV_H : Math.max(NAV_H, (cs?.bottom ?? 0) + GAP);
+      const maxTop = H - DOTS_H;
+      let side: string, x: number, y: number, tail: number;
+      if (v < FADE[1]) {
+        const [rx, my] = px(HEAD_HALF_W, MOUTH_Y);
+        const [lx] = px(-HEAD_HALF_W, MOUTH_Y);
+        const roomR = W - SIDE - rx - BUBBLE_GAP;
+        const roomL = lx - BUBBLE_GAP - (wide && cs ? cs.right + GAP : SIDE);
+        side = Math.max(roomR, roomL) < BUBBLE_MIN_W ? "below" : roomR >= roomL ? "right" : "left";
+        const maxW = `${Math.floor(side === "right" ? roomR : side === "left" ? roomL : W - 2 * SIDE)}px`;
+        if (el.style.maxWidth !== maxW) el.style.maxWidth = maxW;
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        if (side === "below") {
+          const [cx, cy] = px(0, CHIN_Y);
+          x = clamp(cx - w * 0.3, SIDE, W - SIDE - w);
+          y = Math.max(Math.min(cy + BUBBLE_GAP, maxTop - h), px(0, UNDER_EYES_Y)[1]);
+          tail = clamp(cx - x, 24, w - 24);
+        } else {
+          x = side === "right" ? rx + BUBBLE_GAP : lx - BUBBLE_GAP - w;
+          y = clamp(my - h + TAIL_UP, minTop, maxTop - h);
+          tail = clamp(my - y, 20, h - 20);
+        }
+      } else {
+        // The brain's screen bounds (its box's corners), grown by its hotspots.
+        t.box.setFromObject(rig.brain);
+        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < 8; i++) {
+          const [sx, sy] = toPx(t.v.set(i & 1 ? t.box.max.x : t.box.min.x, i & 2 ? t.box.max.y : t.box.min.y, i & 4 ? t.box.max.z : t.box.min.z).project(cam));
+          [x0, y0, x1, y1] = [Math.min(x0, sx), Math.min(y0, sy), Math.max(x1, sx), Math.max(y1, sy)];
+        }
+        const by = (y0 + y1) / 2;
+        const bx = (x0 + x1) / 2;
+        // Its hotspots' top and bottom, which the bubble must clear (the box only roughly bounds the brain).
+        let [s0, s1] = spots.length ? [Infinity, -Infinity] : [y0, y1];
+        for (const s of spots) [x0, s0, s1] = [Math.min(x0, s.x - s.w / 2), Math.min(s0, s.y - s.h / 2), Math.max(s1, s.y + s.h / 2)];
+        let maxW: number;
+        let below = false;
+        if (wide) {
+          // Just left of the brain, tail at it; where the title leaves too little room, below the title.
+          maxW = x0 - BRAIN_GAP - (cs ? cs.right + GAP : SIDE);
+          below = maxW < BRAIN_MIN_W;
+          if (below) maxW = x0 - BRAIN_GAP - SIDE;
+        } else maxW = W - 2 * PAGE_X;
+        if (el.style.maxWidth !== `${Math.floor(maxW)}px`) el.style.maxWidth = `${Math.floor(maxW)}px`;
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        if (wide) {
+          x = x0 - BRAIN_GAP - w;
+          y = clamp(by - h * 0.6, below && cs ? cs.bottom + GAP : minTop, maxTop - h);
+          side = "left";
+          tail = clamp(by - y, 28, h - 28);
+        } else {
+          // Above the brain (clear of its hotspots, as close as the title allows), else below; else as close as
+          // it gets, no tail.
+          x = PAGE_X;
+          const above = s0 - BUBBLE_GAP - h;
+          const under = s1 + BUBBLE_GAP;
+          side = above >= minTop ? "above" : under + h <= maxTop ? "below" : "none";
+          y = side === "above" ? clamp(y0 - BUBBLE_GAP - h, minTop, above) : side === "below" ? clamp(y1 + BUBBLE_GAP, under, maxTop - h) : clamp(above, minTop, maxTop - h);
+          tail = clamp(bx - x, 24, w - 24);
+        }
+      }
+      el.dataset.side = side;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.setProperty("--tail", `${tail}px`);
     }
   });
 
