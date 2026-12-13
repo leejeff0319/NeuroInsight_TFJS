@@ -931,7 +931,7 @@ test("three.js and the character model are not loaded on other pages", { tag: "@
 
   seen.three.length = 0;
   seen.glb.length = 0;
-  await page.goto("/about");
+  await page.goto("/models");
   await page.waitForLoadState("networkidle");
   expect(seen.three).toEqual([]);
   expect(seen.glb).toEqual([]);

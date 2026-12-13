@@ -17,11 +17,8 @@ import {
 import ThemeToggle from "@/components/ThemeToggle";
 
 const links = [
-    { href: "/about", label: "About" },
+    { href: "/", label: "Home" },
     { href: "/models", label: "Models" },
-    { href: "/approach", label: "Our Approach" },
-    { href: "/code", label: "Code" },
-    { href: "/contact", label: "Contact Us" },
 ];
 
 const Navbar = () => {

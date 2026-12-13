@@ -158,7 +158,7 @@ export const brainFacts = [
 export type BrainFact = (typeof brainFacts)[number];
 
 // Real copy and figures for the home page, taken from the previous home page,
-// app/(site)/about/page.tsx and app/(site)/approach/TensorFlow/page.tsx.
+// the old About page and app/(site)/approach/TensorFlow/page.tsx.
 
 export const description =
   "NeuroQ runs a brain tumor classifier on MRI scans right in your browser. For reference only, not a tool of diagnosis.";

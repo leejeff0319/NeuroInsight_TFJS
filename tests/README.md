@@ -53,7 +53,9 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   overflow, metadata, section order, pill nav (scrolls without a hash or history entry, moves
   focus, stays at the top of the viewport while scrolling), scroll-spy, reload returns to the top,
   theme toggle persistence, statistics, each tile's source link on its own line under the label, the
-  numbers in a row of tiles top-aligned, the Sources line, the models section links, the About dedication naming the hero character, the contact form fields (never submitted).
+  numbers in a row of tiles top-aligned, the Sources line, the model picker (MRI Scan Classifier selected by default via its name button, no images,
+  clicking its card scrolling to Try a scan, its links, the coming-soon cards without a button, the
+  "Model: MRI Scan Classifier" line without a link in Try a scan and Performance), the About dedication naming the hero character, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
   scroll to their section), hero copy per stage and where it sits on wide screens (About me close left of
@@ -76,9 +78,10 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   (none for Normal), the heatmap over the preview (off by default, shown by its toggle, not blank or uniform,
   cleared when another scan is chosen, the toggle choice kept for the next analysis), the model download note on the Analyze button
   (shown on hover and keyboard focus on desktop, never on touch, the button still submits), file upload preview, drag and drop, model download failure and retry, the disclaimer.
-- `pages.spec.ts`: `/about`, `/models`, `/approach`, `/approach/TensorFlow`, `/code`,
-  `/code/TensorFlow`, `/contact` (200, Navbar, Footer, one h1, no errors, no overflow), navbar
-  links and the mobile drawer, the TensorFlow results page (facts, charts, confusion matrix,
+- `pages.spec.ts`: `/models`, `/approach/TensorFlow`, `/code/TensorFlow` (200, Navbar, Footer,
+  one h1, no errors, no overflow), the retired `/about`, `/contact`, `/approach` and `/code`
+  redirecting to the home page, navbar links (Home, Models marked current on `/models`, the logo)
+  and the mobile drawer, the TensorFlow results page (facts, charts, confusion matrix,
   report, zoomable image), code highlighting and function-source popups, `/models` cards, and the
   removed `/designs` pages returning 404.
 - `pages.spec.ts` also pins the dev-only `/todo` page (`lib/todo.json`): the production build answers 404.

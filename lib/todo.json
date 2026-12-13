@@ -26,11 +26,17 @@
     "items": [
       {
         "text": "Retire the old About, Approach, Code and Contact pages that duplicate the home page",
-        "detail": "Redirect their addresses to the matching home section so old links keep working."
+        "done": true,
+        "detail": "About, Contact and the Approach and Code index pages are gone; their addresses redirect to the home page. The two TensorFlow pages (how we built it, model code) stay until the model picker decides where they live."
       },
       {
         "text": "Put a model picker before Try a scan, so the chosen model drives the Try a scan and Performance sections",
-        "detail": "Models become buttons at the top of that part of the page; picking one loads its classifier and its metrics below. Replace the on-site model code with a link to the code on GitHub."
+        "done": true,
+        "detail": "Models become buttons at the top of that part of the page; picking one loads its classifier and its metrics below. For now each model keeps its on-site code page (/code/TensorFlow); a GitHub link can replace it later. Also decide whether the old /models page and /approach/TensorFlow fold into the home page."
+      },
+      {
+        "text": "When a scan scores above a set confidence for a tumor class, advise the visitor to get checked at a large hospital nearby",
+        "detail": "Applies to every model, current and future. Needs a threshold we can justify, which depends on fixing the data leakage first, and wording that advises a consultation without reading as a diagnosis. If the visitor allows location access, offer to open Google Maps with large hospitals nearby that can diagnose brain tumors."
       }
     ]
   },
@@ -63,32 +69,6 @@
       {
         "text": "Explore a model that reads CT scans, alongside the MRI model",
         "detail": "CT is often the first scan a patient gets, so a CT model could be useful earlier than an MRI one. Needs a labelled CT dataset with a licence we can use."
-      }
-    ]
-  },
-  {
-    "title": "Classifier experience",
-    "items": [
-      {
-        "text": "Show the top three predictions with confidence bars",
-        "done": true
-      },
-      {
-        "text": "Add a short, cited description of the predicted tumor type",
-        "done": true
-      },
-      {
-        "text": "Add a heatmap showing which part of the scan drove the prediction (Grad-CAM)",
-        "detail": "The largest item here.",
-        "done": true
-      },
-      {
-        "text": "Cache the 54 MB model after the first download so return visits are instant",
-        "done": true
-      },
-      {
-        "text": "When a scan scores above a set confidence for a tumor class, advise the visitor to get checked at a large hospital nearby",
-        "detail": "Applies to every model, current and future. Needs a threshold we can justify, which depends on fixing the data leakage first, and wording that advises a consultation without reading as a diagnosis."
       }
     ]
   },
