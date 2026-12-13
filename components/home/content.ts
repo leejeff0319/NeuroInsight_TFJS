@@ -214,8 +214,8 @@ export const dedication = `The character who greets you at the top of this page 
 export const team = [
   {
     name: "Jeff Lee",
-    photo: { src: "/AboutJeff.JPEG", width: 1170, height: 1552, alt: "Portrait of Jeff Lee" },
-    bio: "Hi, my name is Jeff, and I am currently a research assistant at Boston Children's Hospital. I graduated from Vanderbilt University with a Chemistry major, but decided to explore the field of Machine Learning with my brother after finding out all the possibilities and ease of accessibility.",
+    photo: { src: "/JeffLee_about.jpg", width: 3426, height: 3768, alt: "Portrait of Jeff Lee" },
+    bio: "Hi, I'm Jeff. I'm a software engineer, and before that I was a research assistant at Boston Children's Hospital. I studied Chemistry at Vanderbilt University, then moved into machine learning with my brother once I saw how much was possible and how open the field is to anyone willing to learn. I'm now working on my Master's in Machine Learning at Georgia Tech.",
     links: [
       { label: "LinkedIn", href: "https://www.linkedin.com/in/jeffyoungjaelee/" },
       { label: "GitHub", href: "https://github.com/leejeff0319" },

@@ -129,15 +129,14 @@ const pixels = (page: Page, png: Buffer, box: Box, kind: "drawn" | "skin" = "dra
   );
 // A screenshot of the scene alone: the bubble, title copy and hotspots hidden for it (without changing any
 // layout the scene measures; the hotspots by their wrapper's opacity, as the scene sets their visibility).
+// By a style rule, not on the elements present: a bubble that mounts in between (the next stage's message,
+// once the last one has gone) is hidden too.
 async function sceneShot(page: Page) {
-  const show = (on: boolean) =>
-    page.evaluate((on) => {
-      document.querySelectorAll<HTMLElement>('[data-testid="speech-bubble"], [data-hero-copy]').forEach((e) => (e.style.visibility = on ? "" : "hidden"));
-      document.querySelector<HTMLElement>('nav[aria-label="Brain regions"]')!.style.opacity = on ? "" : "0";
-    }, on);
-  await show(false);
+  const hide = await page.addStyleTag({
+    content: '[data-testid="speech-bubble"], [data-hero-copy] { visibility: hidden !important } nav[aria-label="Brain regions"] { opacity: 0 !important }',
+  });
   const png = await page.screenshot({ animations: "allow" });
-  await show(true);
+  await hide.evaluate((el) => (el as Element).remove());
   return png;
 }
 // The text of the current title block: where its glyphs are (a line rarely fills the block).
