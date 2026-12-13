@@ -12,7 +12,7 @@ With our effort at creating machine learning models to detect brain tumors at ea
 
 We plan on extending our models to other Python ML libraries or even C++ in the future!
 
-However, we must emphasize that these models should merely be used as a point of reference and never as a tool of diagnosis! Please refer to a physician if these results show up as positive. We will NOT be saving your images on any servers and all the analysis will be client-sided, meaning that everything will be run on your personal machine.
+These models are for learning and reference only. They cannot diagnose or rule out a brain tumor. If you have concerns about your health or about a scan, talk to a doctor. Your images are never uploaded: all the analysis runs in your browser, on your own device.
 
 ## Table of Contents
 

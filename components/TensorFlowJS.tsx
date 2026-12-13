@@ -15,6 +15,10 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { Input } from "@/components/ui/input";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { classInfo, classNames, samples, type Sample } from "@/lib/samples";
+import { models } from "@/lib/models";
+import ScoreAdvice from "@/components/ScoreAdvice";
+
+const adviseAbove = models.find((m) => m.id === "mri")?.adviseAbove ?? Infinity;
 
 // TensorFlow.js is imported on demand so it is not part of the page's initial JavaScript.
 // The promise is kept for the life of the page so the custom layer is registered only once.
@@ -88,6 +92,7 @@ const TensorFlowJS: React.FC = () => {
 	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 	const [selectedSample, setSelectedSample] = useState<Sample | null>(null);
 	const [knownLabel, setKnownLabel] = useState<string | null>(null);
+	const [analysedUpload, setAnalysedUpload] = useState(false); // the analysed image was not a built-in sample
 	const [prediction, setPrediction] = useState<string | null>(null);
 	const [predictionData, setPredictionData] = useState<{ labels: string[], values: number[] } | null>(null);
 	const [modelStatus, setModelStatus] = useState<"idle" | "loading" | "ready" | "failed">("idle");
@@ -234,6 +239,7 @@ const TensorFlowJS: React.FC = () => {
 			const className = classNames[classIndex];
 			setPrediction(`Predicted class: ${className}`);
 			setKnownLabel(selectedSample?.label ?? null);
+			setAnalysedUpload(!selectedSample);
 
 			// Set Prediction Data
 			setPredictionData({
@@ -391,6 +397,9 @@ const TensorFlowJS: React.FC = () => {
 								</p>
 							</div>
 						)}
+						{analysedUpload && top.name !== "Normal" && Math.max(...predictionData!.values) >= adviseAbove && (
+							<ScoreAdvice label={top.name} percent={top.value} />
+						)}
 						<ol aria-label="Top three predictions" className="flex flex-col gap-2">
 							{chartData.slice(0, 3).map((d) => (
 								<li key={d.name} className="grid grid-cols-[minmax(0,9.5rem)_1fr_auto] items-center gap-3 text-sm">
@@ -431,8 +440,7 @@ const TensorFlowJS: React.FC = () => {
 					<InfoIcon />
 					<AlertTitle>For reference only</AlertTitle>
 					<AlertDescription>
-						These models should merely be used as a point of reference and never as a tool of diagnosis! Please refer to a physician if these results show up as positive.
-						We will NOT be saving your images on any servers and all the analysis will be client-sided, meaning that everything will be run on your personal machine.
+						This tool is for learning and reference. It cannot diagnose or rule out a brain tumor. If you have concerns about your health or about a scan, talk to a doctor. Your images are never uploaded: all the analysis runs in your browser, on your own device.
 					</AlertDescription>
 				</Alert>
 			</CardContent>

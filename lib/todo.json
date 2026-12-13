@@ -22,25 +22,6 @@
     ]
   },
   {
-    "title": "Site structure",
-    "items": [
-      {
-        "text": "Retire the old About, Approach, Code and Contact pages that duplicate the home page",
-        "done": true,
-        "detail": "About, Contact and the Approach and Code index pages are gone; their addresses redirect to the home page. The two TensorFlow pages (how we built it, model code) stay until the model picker decides where they live."
-      },
-      {
-        "text": "Put a model picker before Try a scan, so the chosen model drives the Try a scan and Performance sections",
-        "done": true,
-        "detail": "Models become buttons at the top of that part of the page; picking one loads its classifier and its metrics below. For now each model keeps its on-site code page (/code/TensorFlow); a GitHub link can replace it later. Also decide whether the old /models page and /approach/TensorFlow fold into the home page."
-      },
-      {
-        "text": "When a scan scores above a set confidence for a tumor class, advise the visitor to get checked at a large hospital nearby",
-        "detail": "Applies to every model, current and future. Needs a threshold we can justify, which depends on fixing the data leakage first, and wording that advises a consultation without reading as a diagnosis. If the visitor allows location access, offer to open Google Maps with large hospitals nearby that can diagnose brain tumors."
-      }
-    ]
-  },
-  {
     "title": "Models roadmap",
     "note": "The most important work. Models are told apart by technique, not by library.",
     "items": [
