@@ -1,57 +1,30 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
-import { BEST_EPOCH, classes, confusion, epochs, misclassified, report, reportSummary } from "@/lib/trainingResults";
+import { BEST_EPOCH, classes, confusion, misclassified, report, reportSummary } from "@/lib/trainingResults";
 
-const curves: { title: string; train: "loss" | "acc"; val: "valLoss" | "valAcc"; domain: [number, number]; ticks: number[]; unit: string }[] = [
-  { title: "Loss", train: "loss", val: "valLoss", domain: [0, 2], ticks: [0, 0.5, 1, 1.5, 2], unit: "" },
-  { title: "Accuracy (%)", train: "acc", val: "valAcc", domain: [40, 100], ticks: [40, 60, 80, 100], unit: "%" },
+// recharts loads after the page; the placeholder keeps the chart's height (h-64), so nothing shifts.
+const TrainingCurveChart = dynamic(() => import("@/components/TrainingCurveChart"), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full" />,
+});
+
+const curves: { title: string; name: string; train: "loss" | "acc"; val: "valLoss" | "valAcc"; domain: [number, number]; ticks: number[]; unit: string }[] = [
+  { title: "Loss", name: "Training and validation loss by epoch", train: "loss", val: "valLoss", domain: [0, 2], ticks: [0, 0.5, 1, 1.5, 2], unit: "" },
+  { title: "Accuracy (%)", name: "Training and validation accuracy by epoch", train: "acc", val: "valAcc", domain: [40, 100], ticks: [40, 60, 80, 100], unit: "%" },
 ];
 
 export function TrainingCurves() {
   return (
     <figure className="flex flex-col gap-3">
       <div className="grid gap-6 md:grid-cols-2">
-        {curves.map(({ title, train, val, domain, ticks, unit }) => {
-          const config = {
-            [train]: { label: "Training", color: "var(--chart-1)" },
-            [val]: { label: "Validation", color: "var(--chart-2)" },
-          } satisfies ChartConfig;
-          return (
-            <div key={title} className="flex flex-col gap-2">
-              <h3 className="text-sm font-medium">{title}</h3>
-              <ChartContainer
-                config={config}
-                className="aspect-auto h-64 w-full dark:[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
-              >
-                <LineChart data={epochs} margin={{ top: 16, left: 0, right: 12 }}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis dataKey="epoch" tickLine={false} axisLine={false} tickMargin={8} />
-                  <YAxis domain={domain} ticks={ticks} tickLine={false} axisLine={false} width={44} unit={unit} />
-                  <ReferenceLine
-                    x={BEST_EPOCH}
-                    stroke="var(--muted-foreground)"
-                    strokeDasharray="3 3"
-                    label={{ value: "Best", position: "top", fill: "var(--muted-foreground)", fontSize: 11 }}
-                  />
-                  <ChartTooltip content={<ChartTooltipContent labelFormatter={(_, p) => `Epoch ${p[0]?.payload.epoch}`} />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Line dataKey={train} stroke={`var(--color-${train})`} strokeWidth={2} dot={false} />
-                  <Line dataKey={val} stroke={`var(--color-${val})`} strokeWidth={2} strokeDasharray="5 3" dot={false} />
-                </LineChart>
-              </ChartContainer>
-            </div>
-          );
-        })}
+        {curves.map(({ title, ...chart }) => (
+          <div key={title} className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium">{title}</h3>
+            <TrainingCurveChart {...chart} />
+          </div>
+        ))}
       </div>
       <figcaption className="text-sm text-muted-foreground">
         Training halted at epoch 16 after 3 learning-rate adjustments; 8 min 12 s total. Best validation accuracy at epoch {BEST_EPOCH}.

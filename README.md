@@ -76,3 +76,6 @@ COMING SOON
 ## <div id="fastai">6. FastAI</span>
 COMING SOON
 </span>
+
+## Data
+The model was trained on the [Brain Tumor MRI Images 44 Classes](https://www.kaggle.com/datasets/fernando2rad/brain-tumor-mri-images-44c) dataset by Fernando Feltrin on Kaggle, shared under the [Community Data License Agreement - Sharing, Version 1.0](https://cdla.dev/sharing-1-0/).

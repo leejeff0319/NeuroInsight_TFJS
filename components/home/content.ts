@@ -161,10 +161,10 @@ export type BrainFact = (typeof brainFacts)[number];
 // the old About page and app/(site)/approach/TensorFlow/page.tsx.
 
 export const description =
-  "NeuroQ runs a brain tumor classifier on MRI scans right in your browser. For reference only, not a tool of diagnosis.";
+  "NeuroQ is a set of tools that run in your browser, made in the hope that fewer brain tumors go undetected. For reference only, not a diagnosis.";
 
 export const mission =
-  "We are data scientists propelled by passion and personal experience. Brain Tumors often present with unknown etiology and generic symptoms, making them difficult to detect until it is too late. NeuroQ is our personal project, developed with the hope of preventing more cases of undetected brain tumors. This model is only for reference, and should NOT be used for diagnosis.";
+  "We are data scientists propelled by passion and personal experience. Brain Tumors often present with unknown etiology and generic symptoms, making them difficult to detect until it is too late. NeuroQ is our personal project, developed with the hope of preventing more cases of undetected brain tumors. These tools are for reference only and cannot diagnose a brain tumor.";
 
 export const elusiveness = [
   "Each year about 324,000 people worldwide are diagnosed with a brain or central nervous system cancer, and about 249,000 die from one. It ranks 19th among cancers by new cases but 11th by deaths.",
@@ -214,8 +214,8 @@ export const dedication = `The character who greets you at the top of this page 
 export const team = [
   {
     name: "Jeff Lee",
-    photo: { src: "/AboutJeff.JPEG", width: 1170, height: 1552, alt: "Portrait of Jeff Lee" },
-    bio: "Hi, my name is Jeff, and I am currently a research assistant at Boston Children's Hospital. I graduated from Vanderbilt University with a Chemistry major, but decided to explore the field of Machine Learning with my brother after finding out all the possibilities and ease of accessibility.",
+    photo: { src: "/JeffLee_about.jpg", width: 3426, height: 3768, alt: "Portrait of Jeff Lee" },
+    bio: "Hi, I'm Jeff. I'm a software engineer, and before that I was a research assistant at Boston Children's Hospital. I studied Chemistry at Vanderbilt University, then moved into machine learning with my brother once I saw how much was possible and how open the field is to anyone willing to learn. I'm now working on my Master's in Machine Learning at Georgia Tech.",
     links: [
       { label: "LinkedIn", href: "https://www.linkedin.com/in/jeffyoungjaelee/" },
       { label: "GitHub", href: "https://github.com/leejeff0319" },

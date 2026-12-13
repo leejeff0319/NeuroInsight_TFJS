@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { classInfo, samples } from "../lib/samples";
+import { classInfo, dataset, samples } from "../lib/samples";
 
 // The classifier widget on "/" (Try a scan) and on /approach/TensorFlow.
 // Analysing downloads the ~54 MB model from the local server, so those tests get a long timeout.
@@ -29,9 +29,12 @@ async function analyse(page: Page, index: number) {
 }
 
 for (const url of ["/", "/approach/TensorFlow"]) {
-  test(`${url}: opening the page does not download the model, and the reference-only disclaimer shows`, async ({ page }) => {
+  test(`${url}: opening the page does not download the model, and the reference-only disclaimer shows`, async ({ page, isMobile }) => {
     const modelRequests = await open(page, url);
-    await expect(page.getByText("The model (about 54 MB) downloads only when you choose an image.", { exact: false })).toBeVisible();
+    // The idle header note shows only on touch screens (desktop has the Analyze button's hover note instead).
+    const idleNote = page.getByText("The model (about 54 MB) downloads only when you choose an image.", { exact: false });
+    if (isMobile) await expect(idleNote).toBeVisible();
+    else await expect(idleNote).toBeHidden();
     await expect(page.getByRole("alert").filter({ hasText: "For reference only" })).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(modelRequests).toEqual([]);
@@ -43,6 +46,10 @@ test("the Analyze button shows the model download note on hover and keyboard foc
   const note = page.getByText("The model is about 54 MB. It downloads the first time you analyze a scan and is kept on your device afterwards.", { exact: true });
   const analyze = page.getByRole("button", { name: "Analyze Image" });
   await expect(note).toBeHidden();
+  // The (i) icon in the button shows only where the note can open (devices that hover).
+  const icon = analyze.locator("svg");
+  if (isMobile) await expect(icon).toBeHidden();
+  else await expect(icon).toBeVisible();
   if (isMobile) {
     // Touch screens get no note (the card header says the same); a tap just submits and leaves no popup.
     await analyze.tap();
@@ -60,6 +67,38 @@ test("the Analyze button shows the model download note on hover and keyboard foc
   // No image chosen, so submitting asks for one.
   await expect(page.getByText("Please select an image file and ensure the model is loaded", { exact: true })).toBeVisible();
   if (isMobile) await expect(note).toBeHidden();
+});
+
+test("pressing Analyze keeps keyboard focus on the button while it works, and announces the headline prediction", { tag: "@heavy" }, async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, "/");
+  // Hold the model download so the analysing state can be seen.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/TensorFlowModel/**/model.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Sample scan 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sample scan 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const analyze = page.getByRole("button", { name: "Analyze Image" });
+  // The live region is in the page, empty, before any analysis, so the first result is announced.
+  const status = page.locator('[data-slot="card"]', { hasText: "Upload Image for Analysis" }).getByRole("status");
+  await expect(status).toBeAttached();
+  await expect(status).toHaveText("");
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+  await expect(analyze).toHaveAttribute("aria-disabled", "true");
+  await expect(analyze).toBeFocused();
+  // A second press while analysing does nothing (no second run, no error).
+  await page.keyboard.press("Enter");
+  release();
+  await expect(status).toHaveText(new RegExp(`^Predicted class: ${samples[0].label}, \\d+(\\.\\d)?%$`), { timeout: 120_000 });
+  // Only the headline is in the live region, not the known label, the top three or the chart.
+  await expect(status).not.toContainText("Known label");
+  await expect(status.getByRole("list")).toHaveCount(0);
+  await expect(analyze).toHaveAttribute("aria-disabled", "false");
+  await expect(analyze).toBeFocused();
 });
 
 test("every sample scan is predicted as its known label (model pipeline regression)", { tag: "@heavy" }, async ({ page, isMobile }) => {
@@ -136,6 +175,7 @@ test("the result lists the top three predictions, and the full chart opens on de
   await expect(chart).toBeHidden();
   await page.getByText("All 15 classes", { exact: true }).click();
   await expect(chart).toBeVisible();
+  await expect(allClasses.getByRole("application", { name: "Confidence for each of the 15 classes", exact: true })).toBeVisible();
   // One row per class; recharts draws no rectangle for a 0% bar, so count the class labels and check the top bar has width.
   const labels = chart.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
   await expect(labels).toHaveCount(15);
@@ -260,6 +300,16 @@ test("a heatmap over the preview is off by default, shows what drove the predict
   // The visitor's choice to show the map carries over to the next analysis.
   await expect(toggle).toBeChecked();
   await expect(canvas).toBeVisible();
+});
+
+test("the credit under the sample scans links to the dataset on Kaggle and to its licence, in new tabs", async ({ page }) => {
+  await open(page, "/");
+  const credit = widget(page).getByText("Sample scans come from the", { exact: false });
+  for (const [name, href] of [[dataset.title, dataset.url], [dataset.license, dataset.licenseUrl]]) {
+    const link = credit.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
 });
 
 test("uploading a file through the file input shows its preview", async ({ page }) => {

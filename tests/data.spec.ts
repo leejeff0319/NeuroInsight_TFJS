@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { BEST_EPOCH, classes, confusion, epochs, report, reportSummary } from "../lib/trainingResults";
-import { classInfo, classNames, samples } from "../lib/samples";
+import { classInfo, classNames, dataset, samples } from "../lib/samples";
 import { brainFacts, greetings, name, portraitFacts } from "../components/home/content";
 import type { TodoGroup } from "../app/(site)/todo/actions";
 import { models } from "../lib/models";
@@ -49,6 +49,11 @@ test("six sample scans exist in public/samples and are labelled with model class
     expect(existsSync(path.join(publicDir, s.src)), s.src).toBe(true);
     expect(classNames, s.src).toContain(s.label);
   }
+});
+
+test("the training dataset credit has a title, author, licence name and https links", () => {
+  for (const text of [dataset.title, dataset.author, dataset.license]) expect(text.trim()).not.toBe("");
+  for (const url of [dataset.url, dataset.licenseUrl]) expect(new URL(url).protocol, url).toBe("https:");
 });
 
 test("class names are spelled correctly, unique, end with Normal, and match the results tables", () => {

@@ -167,7 +167,7 @@ export default function Home() {
             <h2 className={h2}>Run the classifier on an MRI scan</h2>
             <p className={lead}>
               Pick a sample scan or upload your own. The model runs entirely in your browser, and your images never leave
-              your device. For reference only, not a tool of diagnosis.
+              your device. For reference only, not a diagnosis.
             </p>
             {modelLine}
             {modelId === "mri" && (
@@ -225,7 +225,7 @@ export default function Home() {
                     <p className="leading-relaxed text-pretty">{t.bio}</p>
                     <p className="flex gap-4 text-sm font-medium">
                       {t.links.map((l) => (
-                        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="underline decoration-primary underline-offset-4 hover:text-primary">
+                        <a key={l.href} href={l.href} aria-label={`${t.name} on ${l.label}`} target="_blank" rel="noopener noreferrer" className="underline decoration-primary underline-offset-4 hover:text-primary">
                           {l.label}
                         </a>
                       ))}
@@ -329,7 +329,7 @@ function Hero() {
   const [stillStage, setStillStage] = useState(0);
   const blocks = [
     <>
-      <p className={eyebrow}>Brain tumor MRI classifier</p>
+      <p className={eyebrow}>Tools for noticing sooner</p>
       <h1 className="mt-1 font-heading text-5xl font-semibold tracking-[-0.035em] sm:mt-2 sm:text-8xl">NeuroQ</h1>
       <p className="mt-3 max-w-md leading-relaxed text-pretty text-muted-foreground sm:mt-5 sm:text-xl">{description}</p>
       <div className="mt-5 flex flex-wrap items-center gap-4 sm:mt-7">

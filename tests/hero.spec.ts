@@ -129,15 +129,14 @@ const pixels = (page: Page, png: Buffer, box: Box, kind: "drawn" | "skin" = "dra
   );
 // A screenshot of the scene alone: the bubble, title copy and hotspots hidden for it (without changing any
 // layout the scene measures; the hotspots by their wrapper's opacity, as the scene sets their visibility).
+// By a style rule, not on the elements present: a bubble that mounts in between (the next stage's message,
+// once the last one has gone) is hidden too.
 async function sceneShot(page: Page) {
-  const show = (on: boolean) =>
-    page.evaluate((on) => {
-      document.querySelectorAll<HTMLElement>('[data-testid="speech-bubble"], [data-hero-copy]').forEach((e) => (e.style.visibility = on ? "" : "hidden"));
-      document.querySelector<HTMLElement>('nav[aria-label="Brain regions"]')!.style.opacity = on ? "" : "0";
-    }, on);
-  await show(false);
+  const hide = await page.addStyleTag({
+    content: '[data-testid="speech-bubble"], [data-hero-copy] { visibility: hidden !important } nav[aria-label="Brain regions"] { opacity: 0 !important }',
+  });
   const png = await page.screenshot({ animations: "allow" });
-  await show(true);
+  await hide.evaluate((el) => (el as Element).remove());
   return png;
 }
 // The text of the current title block: where its glyphs are (a line rarely fills the block).
@@ -164,6 +163,22 @@ test("3D canvas appears, the model loads and the placeholder goes away", { tag: 
   await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "ready");
   await expect(page.locator("#top .animate-pulse")).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+// Both projects run at 1x (playwright.config), where any cap passes: this one runs on a 2x screen, so the
+// cap shows. Phones (390 wide) render at most 1.5 device pixels per CSS pixel, desktop (1440 wide) at 2.
+test.describe("on a 2x screen", { tag: "@heavy" }, () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("the hero canvas renders at most 1.5x on a phone and 2x on desktop", async ({ page, isMobile }) => {
+    await openHome(page);
+    const ratio = await page.locator("#top canvas").evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
+    if (isMobile) expect(ratio).toBeLessThanOrEqual(1.5 + 0.01);
+    else {
+      expect(ratio).toBeLessThanOrEqual(2 + 0.01);
+      expect(ratio).toBeGreaterThan(1.5 + 0.01);
+    }
+  });
 });
 
 test("scrolling moves body -> portrait -> brain, the brain holds one viewport, and back to top restores body", { tag: "@heavy" }, async ({ page }) => {
@@ -679,6 +694,37 @@ test("clicking the portrait bubble shows every portrait fact once before any rep
   }
   expect(new Set(seen.slice(0, portraitFacts.length)).size).toBe(portraitFacts.length);
   expect(seen.at(-1)).not.toBe(seen.at(-2));
+});
+
+test("cycling the bubble from the keyboard keeps focus on it and announces only the asked-for message, not scroll changes", { tag: "@heavy" }, async ({ page }) => {
+  await openHome(page);
+  // The wrapper is no live region; one status element, empty until the visitor cycles.
+  await expect(bubble(page).locator("..")).not.toHaveAttribute("aria-live");
+  const status = bubble(page).locator("..").getByRole("status");
+  await expect(status).toHaveText("");
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expect(status).toHaveText("");
+  if (portraitFacts.length < 2) return;
+  const button = bubble(page).getByRole("button");
+  await expect(button).toHaveAccessibleDescription("Activate to show another message");
+  const before = (await said(page).textContent())!;
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(said(page)).not.toHaveText(before);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await expect(bubble(page).getByRole("button")).toBeFocused();
+  await expect(status).toHaveText((await said(page).textContent())!);
+  // A second Enter works from the kept focus.
+  const second = (await said(page).textContent())!;
+  await page.keyboard.press("Enter");
+  await expect(said(page)).not.toHaveText(second);
+  await expect(bubble(page).getByRole("button")).toBeFocused();
+  // Scrolling to another stage changes the bubble without announcing it.
+  await scrollHero(page, BRAIN);
+  await expect.poll(() => hotspotsShown(page)).toBe(true);
+  await expectCitedBrainFact(page);
+  await expect(status).toHaveText("");
 });
 
 test("clicking the brain bubble shows another fact with its own source; clicking the source does not", { tag: "@heavy" }, async ({ page, context }) => {

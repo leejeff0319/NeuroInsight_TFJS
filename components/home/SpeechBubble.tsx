@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { brainFacts, greetings, portraitFacts } from "@/components/home/content";
@@ -52,8 +52,19 @@ export default function SpeechBubble({
   const [shown, next, canCycle, index] = say === "body" ? body : say === "portrait" ? portrait : say === "brain" ? brain : [null, undefined, false, -1];
   const text = typeof shown === "string" ? shown : shown?.text;
   const [taught, setTaught] = useState(false);
+  // Only a change the visitor asked for (cycling) is announced; scroll-driven stage changes are not.
+  const [asked, setAsked] = useState(false);
+  const [askedSay, setAskedSay] = useState(say);
+  if (say !== askedSay) {
+    setAskedSay(say);
+    setAsked(false);
+  }
+  // Set when the bubble's button had focus as it cycled, so the next button takes it over once it mounts.
+  const refocus = useRef(false);
+  const hintId = useId();
   return (
-    <div ref={ref} aria-live="polite" data-side={side} className={cn("group pointer-events-none absolute w-max", className)}>
+    <div ref={ref} data-side={side} className={cn("group pointer-events-none absolute w-max", className)}>
+      <span role="status" className="sr-only">{asked ? text : ""}</span>
       <AnimatePresence mode="wait" initial={!reduce}>
         {text && (
           <motion.div
@@ -61,9 +72,11 @@ export default function SpeechBubble({
             data-testid="speech-bubble"
             onClick={
               canCycle
-                ? () => {
+                ? (e) => {
+                    refocus.current = e.currentTarget.contains(document.activeElement);
                     next?.();
                     setTaught(true);
+                    setAsked(true);
                   }
                 : undefined
             }
@@ -76,8 +89,15 @@ export default function SpeechBubble({
             <p>
               {canCycle ? (
                 <button
+                  ref={(el) => {
+                    if (el && refocus.current && el !== document.activeElement) {
+                      refocus.current = false;
+                      el.focus({ preventScroll: true });
+                    }
+                  }}
                   type="button"
                   title="Show another message"
+                  aria-describedby={hintId}
                   className="cursor-pointer rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {text}
@@ -86,6 +106,11 @@ export default function SpeechBubble({
                 text
               )}
             </p>
+            {canCycle && (
+              <span id={hintId} hidden>
+                Activate to show another message
+              </span>
+            )}
             {say === "brain" && fact && (
               <p className="text-sm text-muted-foreground">
                 Source:{" "}
