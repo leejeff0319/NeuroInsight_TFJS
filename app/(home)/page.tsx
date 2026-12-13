@@ -89,8 +89,11 @@ export default function Home() {
               ))}
             </div>
             <div className="lg:col-span-12">
+              <p className="mt-6 text-sm text-muted-foreground">
+                Brain and central nervous system cancer, worldwide. The last figure is from a UK survey.
+              </p>
               <StatsRow
-                className="mt-6 gap-x-6 gap-y-10"
+                className="mt-4 gap-x-6 gap-y-10"
                 itemClassName="border-t border-foreground/15 pt-5"
                 valueClassName="font-heading text-4xl font-semibold sm:text-6xl"
               />

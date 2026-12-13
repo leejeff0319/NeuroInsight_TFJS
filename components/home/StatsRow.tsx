@@ -24,14 +24,14 @@ export default function StatsRow({
   return (
     <dl ref={ref} className={cn("grid grid-cols-2 gap-4 lg:grid-cols-4", className)}>
       {stats.map(({ value, suffix, label, source }) => (
-        <div key={label} className={cn("flex flex-col-reverse gap-1", itemClassName)}>
+        <div key={label} className={cn("flex flex-col gap-1", itemClassName)}>
           <dt className="text-sm text-muted-foreground">
-            {label}{" "}
-            <a href={source.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${source.label}`} className={cn(link, "text-xs")}>
+            <span>{label}</span>
+            <a href={source.href} target="_blank" rel="noopener noreferrer" aria-label={`Source: ${source.label}`} className={cn(link, "mt-1 block w-fit text-xs")}>
               Source
             </a>
           </dt>
-          <dd className={cn("text-3xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl", valueClassName)}>
+          <dd className={cn("order-first text-3xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl", valueClassName)}>
             <NumberFlow value={visible ? value : 0} suffix={suffix} />
           </dd>
         </div>

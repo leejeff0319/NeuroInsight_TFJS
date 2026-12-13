@@ -5,7 +5,8 @@
     "items": [
       {
         "text": "Write a short \"His story\" passage in or near About us",
-        "priority": "high"
+        "priority": "high",
+        "detail": "A couple of sentences in About us: his seemingly unrelated symptoms and the misdiagnosis the family received. Details are in the private notes outside this repo; agree the wording with the family first."
       },
       {
         "text": "Say who the character is, in one line near the hero or in About us"
@@ -31,7 +32,8 @@
       {
         "text": "Re-source and re-word the statistics in \"The problem\" section",
         "priority": "high",
-        "detail": "The text calls brain tumor the sixth most common malignancy, but the cited article is about missed head and neck cancers on imaging. Every figure needs a link to the exact page it came from."
+        "detail": "The text calls brain tumor the sixth most common malignancy, but the cited article is about missed head and neck cancers on imaging. Every figure needs a link to the exact page it came from.",
+        "done": true
       },
       {
         "text": "Double-check every other fact and figure on the site against its source",
@@ -73,6 +75,10 @@
       {
         "text": "Publish new evidence and performance metrics for the refitted model",
         "detail": "Results on held-out and outside images, per-class precision and recall, a confusion matrix, and how well its confidence matches reality. Then update the figures shown on the site."
+      },
+      {
+        "text": "Explore a symptom-based model that estimates how likely a brain tumor is",
+        "detail": "Why: our father's symptoms seemed unrelated and he was misdiagnosed before the tumor was found; a model that looks at symptoms together could prompt an earlier scan. Takes a list of symptoms (plus basics such as age) and outputs a likelihood, for example with logistic regression or gradient-boosted trees. Needs a real labelled dataset and published work to follow. Brain tumors are rare, so even a good model will give low probabilities: frame the result as a prompt to see a doctor, not a diagnosis."
       }
     ]
   },

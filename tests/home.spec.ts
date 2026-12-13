@@ -60,6 +60,17 @@ test("pill nav links scroll to their section, focus it, and leave no hash or his
   }
 });
 
+test("the pill nav stays at the top of the viewport while scrolling through the page", async ({ page }) => {
+  await openHome(page);
+  const max = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+    await scrollToY(page, f * max);
+    const r = await pillNav(page).boundingBox();
+    expect(r!.y).toBeGreaterThanOrEqual(0);
+    expect(r!.y + r!.height).toBeLessThanOrEqual(80);
+  }
+});
+
 test("scroll-spy marks the section in view as current in the pill nav", async ({ page }) => {
   await openHome(page);
   for (const s of sections) {
@@ -102,7 +113,7 @@ test("theme toggle switches between light and dark and the choice survives a rel
   await expect(html).toHaveClass(/\blight\b/);
 });
 
-test("statistics count up to 324,095 / 248,964 / 11th / 31%, each links its source, and the Sources line lists all four", async ({ page }) => {
+test("statistics count up to 324,095 / 248,964 / 11th / 31%, each links its source, and the Sources line lists all four", async ({ page, isMobile }) => {
   await openHome(page);
   const dl = page.locator("#problem dl");
   await dl.scrollIntoViewIfNeeded();
@@ -128,6 +139,21 @@ test("statistics count up to 324,095 / 248,964 / 11th / 31%, each links its sour
   const tiles = dl.locator("dt");
   await expect(tiles).toHaveCount(stats.length);
   for (const [i, s] of stats.entries()) await external(tiles.nth(i).getByRole("link", { name: `Source: ${s.source.label}` }), s.source.href);
+  // Layout: the numbers of the tiles in one row share a top edge, and each Source link sits on its own line under its label.
+  const boxes = await dl.locator(":scope > div").evaluateAll((els) =>
+    els.map((el) => ({
+      tile: el.getBoundingClientRect().top,
+      value: el.querySelector("dd")!.getBoundingClientRect().top,
+      labelBottom: el.querySelector("dt > span")!.getBoundingClientRect().bottom,
+      linkTop: el.querySelector("dt a")!.getBoundingClientRect().top,
+    })),
+  );
+  expect(boxes).toHaveLength(stats.length);
+  const rows = new Map<number, number[]>();
+  for (const b of boxes) rows.set(Math.round(b.tile), [...(rows.get(Math.round(b.tile)) ?? []), b.value]);
+  expect(rows.size).toBe(isMobile ? 2 : 1);
+  for (const tops of rows.values()) expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  for (const b of boxes) expect(b.linkTop).toBeGreaterThanOrEqual(b.labelBottom - 1);
   // The Sources line lists every source once, the tiles' and the symptom sentence's.
   const line = page.locator("#problem p", { hasText: /^Sources:/ }).getByRole("link");
   await expect(line).toHaveText(problemSources.map((s) => s.label));

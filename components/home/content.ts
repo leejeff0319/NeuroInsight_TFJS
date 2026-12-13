@@ -182,13 +182,12 @@ const BTC = {
 };
 
 export const stats = [
-  { value: 324095, suffix: "", label: "new brain and central nervous system cancer cases worldwide each year", source: IARC },
+  { value: 324095, suffix: "", label: "new cases worldwide each year", source: IARC },
   { value: 248964, suffix: "", label: "deaths worldwide each year", source: IARC },
-  { value: 11, suffix: "th", label: "leading cause of cancer death worldwide", source: IARC },
-  { value: 31, suffix: "%", label: "saw a healthcare professional five or more times before diagnosis", source: BTC },
+  { value: 11, suffix: "th", label: "leading cause of cancer death", source: IARC },
+  { value: 31, suffix: "%", label: "saw a professional 5+ times before diagnosis", source: BTC },
 ];
 
-// Everything "The problem" cites: the figures' sources, then those for the symptoms sentence.
 export const problemSources = [
   IARC,
   BTC,
