@@ -29,8 +29,8 @@ export const epochs: Epoch[] = rows.map(([loss, acc, valLoss, valAcc, lr], i) =>
 }));
 
 export const classes = [
-  "Astrocytoma", "Carcinoma", "Ependimoma", "Ganglioglioma", "Germinoma",
-  "Glioblastoma", "Granuloma", "Meduloblastoma", "Meningioma", "Neurocytoma",
+  "Astrocytoma", "Carcinoma", "Ependymoma", "Ganglioglioma", "Germinoma",
+  "Glioblastoma", "Granuloma", "Medulloblastoma", "Meningioma", "Neurocytoma",
   "Oligodendroglioma", "Papilloma", "Schwannoma", "Tuberculoma", "Normal",
 ] as const;
 
@@ -56,12 +56,12 @@ export type ClassReport = { name: ClassName; precision: number; recall: number; 
 export const report: ClassReport[] = [
   { name: "Astrocytoma", precision: 1, recall: 0.98, f1: 0.99, support: 58 },
   { name: "Carcinoma", precision: 1, recall: 1, f1: 1, support: 25 },
-  { name: "Ependimoma", precision: 1, recall: 1, f1: 1, support: 15 },
+  { name: "Ependymoma", precision: 1, recall: 1, f1: 1, support: 15 },
   { name: "Ganglioglioma", precision: 0.86, recall: 1, f1: 0.92, support: 6 },
   { name: "Germinoma", precision: 1, recall: 1, f1: 1, support: 10 },
   { name: "Glioblastoma", precision: 1, recall: 1, f1: 1, support: 21 },
   { name: "Granuloma", precision: 1, recall: 0.75, f1: 0.86, support: 8 },
-  { name: "Meduloblastoma", precision: 1, recall: 1, f1: 1, support: 13 },
+  { name: "Medulloblastoma", precision: 1, recall: 1, f1: 1, support: 13 },
   { name: "Meningioma", precision: 0.98, recall: 1, f1: 0.99, support: 87 },
   { name: "Neurocytoma", precision: 1, recall: 0.98, f1: 0.99, support: 46 },
   { name: "Oligodendroglioma", precision: 1, recall: 1, f1: 1, support: 22 },
