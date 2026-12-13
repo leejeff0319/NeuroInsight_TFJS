@@ -270,3 +270,13 @@ test("contact form has name, email and message fields and a submit button", asyn
   await expect(form.getByRole("button", { name: "Submit" })).toBeEnabled();
   expect(formspree).toEqual([]);
 });
+
+test("outside Vercel the home page does not load Vercel Web Analytics", async ({ page }) => {
+  const insights: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/_vercel/insights")) insights.push(r.url());
+  });
+  await openHome(page);
+  await page.waitForLoadState("load");
+  expect(insights).toEqual([]);
+});

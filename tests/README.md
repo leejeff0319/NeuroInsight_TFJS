@@ -58,7 +58,7 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
   theme toggle persistence, statistics, each tile's source link on its own line under the label, the
   numbers in a row of tiles top-aligned, the Sources line, the model picker (MRI Scan Classifier selected by default via its name button, no images,
   clicking its card scrolling to Try a scan, its links, the coming-soon cards without a button, the
-  "Model: MRI Scan Classifier" line without a link in Try a scan and Performance), the About dedication naming the hero character, the contact form fields (never submitted).
+  "Model: MRI Scan Classifier" line without a link in Try a scan and Performance), the About dedication naming the hero character, the contact form fields (never submitted), no Vercel Web Analytics requests outside Vercel.
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
   scroll to their section), hero copy per stage and where it sits on wide screens (About me close left of
