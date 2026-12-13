@@ -51,8 +51,8 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
 
 - `home.spec.ts`: the home page: one h1/main, footer disclaimer, no console errors, no horizontal
   overflow, metadata, section order, pill nav (scrolls without a hash or history entry, moves
-  focus), scroll-spy, reload returns to the top, theme toggle persistence, statistics and their
-  source, the models section links, the contact form fields (never submitted).
+  focus), scroll-spy, reload returns to the top, theme toggle persistence, statistics, each
+  tile's source link and the Sources line, the models section links, the contact form fields (never submitted).
 - `hero.spec.ts`: the 3D hero: model loads, body -> portrait -> brain by scrolling and the one-screen
   hold, stage dots, brain hotspots (hidden until the brain stage, 40 px tall, not overlapping,
   scroll to their section), hero copy per stage, the hello wave, eyes following the pointer, his

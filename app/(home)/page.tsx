@@ -15,7 +15,7 @@ import Contact from "@/components/Contact";
 import { ConfusionMatrix, TrainingCurves } from "@/components/ResultFigures";
 import { models } from "@/lib/models";
 import HeroStage from "@/components/home/HeroStage";
-import StatsRow, { StatsSource } from "@/components/home/StatsRow";
+import StatsRow, { ProblemSources } from "@/components/home/StatsRow";
 import useActiveSection from "@/components/home/useActiveSection";
 import { description, elusiveness, facts, mission, team, teamIntro } from "@/components/home/content";
 
@@ -94,7 +94,7 @@ export default function Home() {
                 itemClassName="border-t border-foreground/15 pt-5"
                 valueClassName="font-heading text-4xl font-semibold sm:text-6xl"
               />
-              <StatsSource className="mt-8" />
+              <ProblemSources className="mt-8" />
             </div>
           </div>
         </section>

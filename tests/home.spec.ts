@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { problemSources, stats } from "../components/home/content";
 import { expectNoHorizontalOverflow, expectSectionAtTop, openHome, scrollToY, trackErrors } from "./helpers";
 
 // Section ids, their eyebrow titles and pill-nav labels, in page order.
@@ -101,7 +102,7 @@ test("theme toggle switches between light and dark and the choice survives a rel
   await expect(html).toHaveClass(/\blight\b/);
 });
 
-test("statistics count up to 450,000 / 4% / 70% / 30% and cite their source", async ({ page }) => {
+test("statistics count up to 324,095 / 248,964 / 11th / 31%, each links its source, and the Sources line lists all four", async ({ page }) => {
   await openHome(page);
   const dl = page.locator("#problem dl");
   await dl.scrollIntoViewIfNeeded();
@@ -115,11 +116,24 @@ test("statistics count up to 450,000 / 4% / 70% / 30% and cite their source", as
         return s;
       }),
     );
-  await expect.poll(values).toEqual(["450,000", "4%", "70%", "30%"]);
-  const source = page.locator("#problem").getByRole("link", { name: "Canadian Association of Radiologists Journal" });
-  await expect(source).toHaveAttribute("href", /^https:\/\/radiologybusiness\.com\//);
-  await expect(source).toHaveAttribute("target", "_blank");
-  await expect(source).toHaveAttribute("rel", /\bnoopener\b/);
+  await expect.poll(values).toEqual(stats.map((s) => s.value.toLocaleString("en-US") + s.suffix));
+  expect(stats.map((s) => s.value.toLocaleString("en-US") + s.suffix)).toEqual(["324,095", "248,964", "11th", "31%"]);
+  const external = async (link: import("@playwright/test").Locator, href: string) => {
+    expect(href).toMatch(/^https:\/\//);
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /\bnoopener\b/);
+  };
+  // Each tile links its own source.
+  const tiles = dl.locator("dt");
+  await expect(tiles).toHaveCount(stats.length);
+  for (const [i, s] of stats.entries()) await external(tiles.nth(i).getByRole("link", { name: `Source: ${s.source.label}` }), s.source.href);
+  // The Sources line lists every source once, the tiles' and the symptom sentence's.
+  const line = page.locator("#problem p", { hasText: /^Sources:/ }).getByRole("link");
+  await expect(line).toHaveText(problemSources.map((s) => s.label));
+  expect(problemSources).toHaveLength(4);
+  for (const [i, s] of problemSources.entries()) await external(line.nth(i), s.href);
+  for (const s of stats) expect(problemSources).toContainEqual(s.source);
 });
 
 test("models section: TensorFlow links to its approach and code pages, PyTorch and FastAI are coming soon", async ({ page }) => {
