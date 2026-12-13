@@ -14,7 +14,7 @@ export function trackErrors(page: Page) {
 // itself to the top on mount, so scrolling before that would be undone).
 export async function openHome(page: Page) {
   await page.goto("/");
-  // Generous: WebGL runs on the CPU in the test browsers, and the workers share it.
+  // Generous: on CI WebGL runs on the CPU (SwiftShader), and the workers share it.
   await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "ready", { timeout: 90_000 });
 }
 

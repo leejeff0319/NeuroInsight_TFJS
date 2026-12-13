@@ -63,7 +63,7 @@ export default function SpeechBubble({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: reduce ? 1 : 0.85 }}
             transition={reduce ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className={cn("relative flex max-w-72 flex-col gap-2 rounded-3xl border bg-card px-5 py-4 text-base leading-relaxed text-pretty text-card-foreground shadow-md group-data-[side=above]:origin-[var(--tail)_100%] group-data-[side=below]:origin-[var(--tail)_0] group-data-[side=left]:origin-[100%_var(--tail)] group-data-[side=right]:origin-[0_var(--tail)] sm:max-w-96 sm:px-6 sm:py-5 sm:text-lg", say === "brain" && "max-sm:max-w-none", canCycle && "pointer-events-auto cursor-pointer")}
+            className={cn("relative flex max-w-72 flex-col gap-2 rounded-3xl border bg-card px-5 py-4 text-base leading-relaxed text-pretty text-card-foreground shadow-md group-data-[side=above]:origin-[var(--tail)_100%] group-data-[side=below]:origin-[var(--tail)_0] group-data-[side=left]:origin-[100%_var(--tail)] group-data-[side=right]:origin-[0_var(--tail)] sm:max-w-96 sm:px-6 sm:py-5 sm:text-lg", say === "brain" && "max-w-none sm:max-w-none lg:max-w-96", canCycle && "pointer-events-auto cursor-pointer")}
           >
             <p>
               {canCycle ? (

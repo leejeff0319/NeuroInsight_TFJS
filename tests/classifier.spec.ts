@@ -38,7 +38,7 @@ for (const url of ["/", "/approach/TensorFlow"]) {
   });
 }
 
-test("every sample scan is predicted as its known label (model pipeline regression)", async ({ page, isMobile }) => {
+test("every sample scan is predicted as its known label (model pipeline regression)", { tag: "@heavy" }, async ({ page, isMobile }) => {
   test.setTimeout(300_000);
   await open(page, "/");
   // Hold the model download until the progress bar has been seen.
@@ -61,7 +61,7 @@ test("every sample scan is predicted as its known label (model pipeline regressi
   }
 });
 
-test("/approach/TensorFlow: the same widget analyses a sample", async ({ page }) => {
+test("/approach/TensorFlow: the same widget analyses a sample", { tag: "@heavy" }, async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "/approach/TensorFlow");
   await analyse(page, 0);
@@ -104,7 +104,7 @@ test("dropping an image selects it; dropping a non-image warns and keeps the cur
   await expect(preview).toHaveAttribute("src", src!);
 });
 
-test("a failed model download shows an error, and a retry succeeds without reloading", async ({ page }) => {
+test("a failed model download shows an error, and a retry succeeds without reloading", { tag: "@heavy" }, async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "/");
   await page.route("**/TensorFlowModel/**", (route) => route.abort());

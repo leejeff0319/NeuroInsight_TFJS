@@ -10,8 +10,8 @@ const PORTRAIT = 100 / SCROLL_VH;
 const PORTRAIT_END = 175 / SCROLL_VH;
 const BRAIN = 275 / SCROLL_VH;
 
-// WebGL renders on the CPU in the test browsers (SwiftShader) and the scene animates every frame,
-// so when two of these run at once (worse at the phone's 2x pixels) they get extra time.
+// On CI (and with PW_WEBGL=software) WebGL renders on the CPU (SwiftShader) and the scene animates
+// every frame, so when two of these run at once they get extra time.
 test.describe.configure({ timeout: 180_000 });
 const expect = baseExpect.configure({ timeout: 45_000 });
 
@@ -56,6 +56,22 @@ const pickEntry = (page: Page, i: number, n: number) =>
   }, [i, n]);
 const longest = brainTexts.indexOf(brainTexts.reduce((a, b) => (b.length > a.length ? b : a)));
 const shortest = brainTexts.indexOf(brainTexts.reduce((a, b) => (b.length < a.length ? b : a)));
+// About three sentences, longer than any message in content.ts; put in the settled bubble in place of
+// its message, so these checks do not depend on what the lists hold.
+const LONG =
+  "I grew up by the sea and still swim most mornings before work. I have read every novel by my favourite author twice. On weekends I play golf with old friends, and we always argue about the scores.";
+const sayLong = (page: Page) =>
+  expect
+    .poll(() =>
+      bubble(page)
+        .evaluate((el, text) => {
+          if (getComputedStyle(el).opacity !== "1") return false;
+          (el.querySelector("p button") ?? el.querySelector("p")!).textContent = text;
+          return true;
+        }, LONG)
+        .catch(() => false),
+    )
+    .toBe(true);
 
 // Polls until the settled bubble is on screen and clear of the title copy, the pill nav, the stage dots
 // and (if asked) the brain hotspots; all read in one go, as the scene moves it a little every frame.
@@ -81,7 +97,7 @@ async function expectBubbleClear(page: Page, withHotspots: boolean) {
     .toBe("clear");
 }
 
-test("3D canvas appears, the model loads and the placeholder goes away", async ({ page }) => {
+test("3D canvas appears, the model loads and the placeholder goes away", { tag: "@heavy" }, async ({ page }) => {
   const errors = trackErrors(page);
   const glb = page.waitForResponse((r) => r.url().endsWith("/hero/character.glb"));
   await page.goto("/");
@@ -92,7 +108,7 @@ test("3D canvas appears, the model loads and the placeholder goes away", async (
   expect(errors).toEqual([]);
 });
 
-test("scrolling moves body -> portrait -> brain, the brain holds one viewport, and back to top restores body", async ({ page }) => {
+test("scrolling moves body -> portrait -> brain, the brain holds one viewport, and back to top restores body", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await expect(stage(page)).toHaveAttribute("data-stage", "body");
   await expect(heroCopy(page).locator("h1")).toHaveText("NeuroQ");
@@ -122,7 +138,7 @@ test("scrolling moves body -> portrait -> brain, the brain holds one viewport, a
   await expect.poll(() => hotspotsShown(page)).toBe(false);
 });
 
-test("the portrait holds for about 0.75 viewports of scrolling, still and with its bubble fully shown", async ({ page }) => {
+test("the portrait holds for about 0.75 viewports of scrolling, still and with its bubble fully shown", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   const hold = await page.evaluate(
     ([from, to]) => ((to - from) * (document.getElementById("top")!.offsetHeight - innerHeight)) / innerHeight,
@@ -147,7 +163,7 @@ test("the portrait holds for about 0.75 viewports of scrolling, still and with i
   await expect.poll(async () => Math.abs((await bubbleAt()) - y)).toBeGreaterThan(60);
 });
 
-test(`stage dots scroll to portrait and brain and mark the selected dot; ${stageDots.body} returns to the top`, async ({ page }) => {
+test(`stage dots scroll to portrait and brain and mark the selected dot; ${stageDots.body} returns to the top`, { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await expect(dot(page, "body")).toHaveAttribute("aria-pressed", "true");
 
@@ -167,7 +183,7 @@ test(`stage dots scroll to portrait and brain and mark the selected dot; ${stage
   await expect(dot(page, "body")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("brain hotspots are hidden in body and portrait, then all five show, are 40px tall and do not overlap", async ({ page }) => {
+test("brain hotspots are hidden in body and portrait, then all five show, are 40px tall and do not overlap", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   expect(await hotspotsShown(page)).toBe(false);
   await scrollHero(page, PORTRAIT);
@@ -200,7 +216,7 @@ test("brain hotspots are hidden in body and portrait, then all five show, are 40
   }
 });
 
-test("clicking a brain hotspot scrolls to its section without a hash", async ({ page }) => {
+test("clicking a brain hotspot scrolls to its section without a hash", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   for (const [label, id] of [
     ["How it performs", "performance"],
@@ -217,7 +233,7 @@ test("clicking a brain hotspot scrolls to its section without a hash", async ({ 
   }
 });
 
-test("he waves once on load, then settles into idle", async ({ page }) => {
+test("he waves once on load, then settles into idle", { tag: "@heavy" }, async ({ page }) => {
   await page.goto("/");
   const scene = page.locator("#top [data-anim]");
   // Wave starts 0.5 s after the model is ready and lasts about 2.6 s.
@@ -225,7 +241,7 @@ test("he waves once on load, then settles into idle", async ({ page }) => {
   await expect(scene).toHaveAttribute("data-anim", "idle");
 });
 
-test("the speech bubble greets in the body stage, tells a portrait fact, then a cited brain fact that stays, and greets again at the top", async ({ page }) => {
+test("the speech bubble greets in the body stage, tells a portrait fact, then a cited brain fact that stays, and greets again at the top", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await expect(said(page)).toHaveText(oneOf(greetings));
   await expect(bubble(page).getByRole("link")).toHaveCount(0);
@@ -249,7 +265,7 @@ test("the speech bubble greets in the body stage, tells a portrait fact, then a 
   await expect(said(page)).toHaveText(oneOf(greetings));
 });
 
-test("the brain fact comes only with the hotspots and never without its source, scrolling in and back out", async ({ page }) => {
+test("the brain fact comes only with the hotspots and never without its source, scrolling in and back out", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await scrollHero(page, PORTRAIT);
   await expect(said(page)).toHaveText(oneOf(portraitFacts));
@@ -268,7 +284,7 @@ test("the brain fact comes only with the hotspots and never without its source, 
   }
 });
 
-test("the bubble stays on screen and clear of the title, pill nav and stage dots in the body and portrait stages", async ({ page }) => {
+test("the bubble stays on screen and clear of the title, pill nav and stage dots in the body and portrait stages", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await expect(said(page)).toHaveText(oneOf(greetings));
   await expectBubbleClear(page, false);
@@ -281,7 +297,7 @@ for (const [label, i] of [
   ["longest", longest],
   ["shortest", shortest],
 ] as const) {
-  test(`with the ${label} brain fact the bubble clears the hotspots, title, nav and dots (left of the brain on desktop, also at 1280 wide)`, async ({ page, isMobile }) => {
+  test(`with the ${label} brain fact the bubble clears the hotspots, title, nav and dots (left of the brain on desktop, also at 1280 wide)`, { tag: "@heavy" }, async ({ page, isMobile }) => {
     await pickEntry(page, i, brainFacts.length);
     await openHome(page);
     const sizes = isMobile ? [page.viewportSize()!] : [page.viewportSize()!, { width: 1280, height: 800 }];
@@ -304,7 +320,44 @@ for (const [label, i] of [
   });
 }
 
-test("the bubble never takes the pointer: the hotspots and its source link are hit where they are, and clicking him still works", async ({ page, isMobile }) => {
+test("on a phone a long greeting and a long portrait fact keep the bubble on screen and clear of the title, nav and dots", { tag: "@heavy" }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await sayLong(page);
+  await expectBubbleClear(page, false);
+  await scrollHero(page, PORTRAIT);
+  await expect(said(page)).toHaveText(oneOf(portraitFacts));
+  await sayLong(page);
+  await expectBubbleClear(page, false);
+});
+
+// Regression: at tablet widths the brain bubble was held to 384 px, found no room above the brain and
+// covered hotspots.
+test("at tablet sizes a long message keeps the bubble clear of the title, nav, dots and hotspots in every stage", { tag: "@heavy" }, async ({ page }) => {
+  await openHome(page);
+  for (const size of [
+    { width: 768, height: 1024 },
+    { width: 820, height: 1180 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    await scrollToY(page, 0);
+    await expect(said(page)).toHaveText(oneOf(greetings));
+    await sayLong(page);
+    await expectBubbleClear(page, false);
+    await scrollHero(page, PORTRAIT);
+    await expect(said(page)).toHaveText(oneOf(portraitFacts));
+    await sayLong(page);
+    await expectBubbleClear(page, false);
+    await scrollHero(page, BRAIN);
+    await expect.poll(() => hotspotsShown(page)).toBe(true);
+    await expect(said(page)).toHaveText(oneOf(brainTexts));
+    await sayLong(page);
+    await expectBubbleClear(page, true);
+  }
+});
+
+test("the bubble never takes the pointer: the hotspots and its source link are hit where they are, and clicking him still works", { tag: "@heavy" }, async ({ page, isMobile }) => {
   await pickEntry(page, longest, brainFacts.length);
   await openHome(page);
   await expect(said(page)).toHaveText(oneOf(greetings));
@@ -363,7 +416,7 @@ const bubbleKept = (page: Page, text: string) =>
     text,
   );
 
-test("clicking the portrait bubble shows every portrait fact once before any repeats, then another one (Enter on it too)", async ({ page }) => {
+test("clicking the portrait bubble shows every portrait fact once before any repeats, then another one (Enter on it too)", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await scrollHero(page, PORTRAIT);
   await expect(said(page)).toHaveText(oneOf(portraitFacts));
@@ -383,7 +436,7 @@ test("clicking the portrait bubble shows every portrait fact once before any rep
   expect(seen.at(-1)).not.toBe(seen.at(-2));
 });
 
-test("clicking the brain bubble shows another fact with its own source; clicking the source does not", async ({ page, context }) => {
+test("clicking the brain bubble shows another fact with its own source; clicking the source does not", { tag: "@heavy" }, async ({ page, context }) => {
   // The source opens in a new tab: keep it off the network.
   await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await openHome(page);
@@ -403,7 +456,7 @@ test("clicking the brain bubble shows another fact with its own source; clicking
   expect(await kept).toBe(true);
 });
 
-test("the body bubble cycles only with more than one greeting", async ({ page }) => {
+test("the body bubble cycles only with more than one greeting", { tag: "@heavy" }, async ({ page }) => {
   await openHome(page);
   await expect(said(page)).toHaveText(oneOf(greetings));
   const text = (await said(page).textContent())!;
@@ -420,7 +473,7 @@ test("the body bubble cycles only with more than one greeting", async ({ page })
   expect(await kept).toBe(true);
 });
 
-test.describe("reduced motion", () => {
+test.describe("reduced motion", { tag: "@heavy" }, () => {
   test.use({ reducedMotion: "reduce" });
 
   test("the stage dots switch the bubble between the greeting, a portrait fact and a cited brain fact", async ({ page }) => {
@@ -492,7 +545,7 @@ test.describe("reduced motion", () => {
   });
 });
 
-test.describe("without WebGL", () => {
+test.describe("without WebGL", { tag: "@heavy" }, () => {
   const noWebGL = (page: Page) =>
     page.addInitScript(() => {
       // Like a browser without WebGL: asking for a WebGL context returns null.
@@ -557,7 +610,7 @@ test.describe("without WebGL", () => {
   });
 });
 
-test("three.js and the character model are not loaded on other pages", async ({ page }) => {
+test("three.js and the character model are not loaded on other pages", { tag: "@heavy" }, async ({ page }) => {
   // Script bodies that contain three.js's renderer, and requests for the GLB.
   const watch = () => {
     const three: string[] = [];
