@@ -64,7 +64,8 @@
         "text": "Check the dataset licence and credit the dataset on the site"
       },
       {
-        "text": "Add link previews: share image, description and favicon"
+        "text": "Add link previews: share image, description and favicon",
+        "done": true
       },
       {
         "text": "Performance pass on mid-range phones",

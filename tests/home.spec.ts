@@ -28,8 +28,29 @@ test("home page has title, description, og:image and favicon metadata", async ({
   await openHome(page);
   await expect(page).toHaveTitle("NeuroQ");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /brain tumor classifier/);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/550\.png$/);
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /brain_logo\.jpg/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/opengraph-image/);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /\/icon\.png/);
+});
+
+test("home page has link preview tags, and its share image and icons are served as PNG", async ({ page, request }) => {
+  await openHome(page);
+  const meta = (sel: string) => page.locator(`meta[${sel}]`).first().getAttribute("content");
+  expect(await meta('property="og:title"')).toBe("NeuroQ");
+  expect(await meta('property="og:description"')).toBe(await meta('name="description"'));
+  expect(await meta('property="og:image:width"')).toBe("1200");
+  expect(await meta('property="og:image:height"')).toBe("630");
+  expect(await meta('name="twitter:card"')).toBe("summary_large_image");
+  // Absolute on the site's public host (NEXT_PUBLIC_SITE_URL, default the production address), so fetch its path here.
+  const ogImage = new URL((await meta('property="og:image"'))!);
+  expect(ogImage.protocol).toBe("https:");
+  expect(ogImage.pathname).toMatch(/^\/opengraph-image(-\w+)?$/);
+  const icon = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  const apple = await page.locator('link[rel="apple-touch-icon"]').first().getAttribute("href");
+  for (const path of [ogImage.pathname, icon!, apple!]) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()["content-type"], path).toBe("image/png");
+  }
 });
 
 test("sections appear in order: problem, models, try, performance, about, contact", async ({ page }) => {

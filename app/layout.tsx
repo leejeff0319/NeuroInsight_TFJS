@@ -9,14 +9,14 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-heading" });
 
 const description =
   "NeuroQ runs a brain tumor classifier on MRI scans right in your browser. For reference only, not a tool of diagnosis.";
-const previewImage = { url: "/550.png", width: 1749, height: 550, alt: "MRI scanner" };
 
+// Share image, icons and twitter:image come from app/opengraph-image.tsx, app/icon.png and app/apple-icon.png.
 export const metadata: Metadata = {
-  title: "NeuroQ",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://neuroq.vercel.app"),
+  title: { default: "NeuroQ", template: "%s | NeuroQ" },
   description,
-  icons: { icon: "/brain_logo.jpg", apple: "/brain_logo.jpg" },
-  openGraph: { title: "NeuroQ", description, siteName: "NeuroQ", type: "website", images: [previewImage] },
-  twitter: { card: "summary_large_image", title: "NeuroQ", description, images: [previewImage] },
+  openGraph: { title: "NeuroQ", description, url: "/", siteName: "NeuroQ", locale: "en_US", type: "website" },
+  twitter: { card: "summary_large_image", title: "NeuroQ", description },
 };
 
 export default function RootLayout({

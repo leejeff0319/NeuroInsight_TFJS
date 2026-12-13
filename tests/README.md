@@ -34,6 +34,8 @@ there or it will test old code. `TEST_PORT=3200 npm test` uses another port (for
 The build is about a minute of every run. Other heavy work on the PC at the same time (a browser tab
 with the 3D hero open, for one) slows the hero tests.
 
+`NEXT_PUBLIC_SITE_URL` (set at build time) is the public address link previews point at; the default is https://neuroq.vercel.app.
+
 Every test runs in two projects: `desktop` (1440x900) and `mobile` (390x844, touch, 1x pixels),
 except `data.spec.ts` (desktop only, no browser).
 
@@ -50,7 +52,8 @@ Both are git-ignored. Open a trace with `npx playwright show-trace <path to trac
 ## What each spec covers
 
 - `home.spec.ts`: the home page: one h1/main, footer disclaimer, no console errors, no horizontal
-  overflow, metadata, section order, pill nav (scrolls without a hash or history entry, moves
+  overflow, metadata, link previews (og/twitter tags, the absolute 1200x630 share image from
+  `app/opengraph-image.tsx`, icon and apple-touch-icon, all served as PNG), section order, pill nav (scrolls without a hash or history entry, moves
   focus, stays at the top of the viewport while scrolling), scroll-spy, reload returns to the top,
   theme toggle persistence, statistics, each tile's source link on its own line under the label, the
   numbers in a row of tiles top-aligned, the Sources line, the model picker (MRI Scan Classifier selected by default via its name button, no images,
