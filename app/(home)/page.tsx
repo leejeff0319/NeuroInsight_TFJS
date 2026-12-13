@@ -167,7 +167,7 @@ export default function Home() {
             <h2 className={h2}>Run the classifier on an MRI scan</h2>
             <p className={lead}>
               Pick a sample scan or upload your own. The model runs entirely in your browser, and your images never leave
-              your device. For reference only, not a tool of diagnosis.
+              your device. For reference only, not a diagnosis.
             </p>
             {modelLine}
             {modelId === "mri" && (

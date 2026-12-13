@@ -19,7 +19,7 @@ test("home page loads with one h1, one main, the footer disclaimer, no errors an
   await openHome(page);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator("main")).toHaveCount(1);
-  await expect(page.locator("footer")).toContainText("This model is only for reference, and should NOT be used for diagnosis.");
+  await expect(page.locator("footer")).toContainText("For reference only, not a diagnosis.");
   await expectNoHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
@@ -27,7 +27,7 @@ test("home page loads with one h1, one main, the footer disclaimer, no errors an
 test("home page has title, description, og:image and favicon metadata", async ({ page }) => {
   await openHome(page);
   await expect(page).toHaveTitle("NeuroQ");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /brain tumor classifier/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /fewer brain tumors go undetected/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/opengraph-image/);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /\/icon\.png/);
 });

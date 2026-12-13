@@ -13,7 +13,7 @@ for (const path of routes) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(siteNav(page).getByRole("link", { name: "NeuroQ" })).toHaveAttribute("href", "/");
-    await expect(page.locator("footer")).toContainText("should NOT be used for diagnosis");
+    await expect(page.locator("footer")).toContainText("For reference only, not a diagnosis.");
     await expect(page.locator("h1")).toHaveCount(1);
     await page.waitForLoadState("networkidle");
     await expectNoHorizontalOverflow(page);

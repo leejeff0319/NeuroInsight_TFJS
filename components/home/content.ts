@@ -161,10 +161,10 @@ export type BrainFact = (typeof brainFacts)[number];
 // the old About page and app/(site)/approach/TensorFlow/page.tsx.
 
 export const description =
-  "NeuroQ runs a brain tumor classifier on MRI scans right in your browser. For reference only, not a tool of diagnosis.";
+  "NeuroQ is a set of tools that run in your browser, made in the hope that fewer brain tumors go undetected. For reference only, not a diagnosis.";
 
 export const mission =
-  "We are data scientists propelled by passion and personal experience. Brain Tumors often present with unknown etiology and generic symptoms, making them difficult to detect until it is too late. NeuroQ is our personal project, developed with the hope of preventing more cases of undetected brain tumors. This model is only for reference, and should NOT be used for diagnosis.";
+  "We are data scientists propelled by passion and personal experience. Brain Tumors often present with unknown etiology and generic symptoms, making them difficult to detect until it is too late. NeuroQ is our personal project, developed with the hope of preventing more cases of undetected brain tumors. These tools are for reference only and cannot diagnose a brain tumor.";
 
 export const elusiveness = [
   "Each year about 324,000 people worldwide are diagnosed with a brain or central nervous system cancer, and about 249,000 die from one. It ranks 19th among cancers by new cases but 11th by deaths.",

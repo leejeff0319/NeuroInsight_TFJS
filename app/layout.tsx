@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-heading" });
 
 const description =
-  "NeuroQ runs a brain tumor classifier on MRI scans right in your browser. For reference only, not a tool of diagnosis.";
+  "NeuroQ is a set of tools that run in your browser, made in the hope that fewer brain tumors go undetected. For reference only, not a diagnosis.";
 
 // Share image, icons and twitter:image come from app/opengraph-image.tsx, app/icon.png and app/apple-icon.png.
 export const metadata: Metadata = {
