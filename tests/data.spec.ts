@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { BEST_EPOCH, classes, confusion, epochs, report, reportSummary } from "../lib/trainingResults";
-import { classNames, samples } from "../lib/samples";
+import { classInfo, classNames, samples } from "../lib/samples";
 import { brainFacts, greetings, name, portraitFacts } from "../components/home/content";
 import type { TodoGroup } from "../app/(site)/todo/actions";
 
@@ -45,6 +45,17 @@ test("class names are spelled correctly, unique, end with Normal, and match the 
   expect(classNames).toEqual([...classes]);
   for (const typo of ["Ependimoma", "Ganglioma", "Meduloblastoma", "Paplioma"]) {
     expect([...classNames, ...classes], typo).not.toContain(typo);
+  }
+});
+
+test("every tumor class has a short cited description and Normal has none", () => {
+  expect(Object.keys(classInfo).sort()).toEqual(classNames.filter((c) => c !== "Normal").sort());
+  expect(classInfo).not.toHaveProperty("Normal");
+  for (const [name, info] of Object.entries(classInfo)) {
+    expect(info.text.trim(), name).not.toBe("");
+    expect(info.text.length, name).toBeLessThanOrEqual(260);
+    expect(info.source.trim(), name).not.toBe("");
+    expect(info.url.startsWith("https://"), name).toBe(true);
   }
 });
 
