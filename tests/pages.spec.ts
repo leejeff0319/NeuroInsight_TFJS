@@ -36,6 +36,11 @@ for (const path of ["/designs", "/designs/scroll-story"]) {
   });
 }
 
+test("/todo is a developer-only page: the production build answers 404", async ({ page }) => {
+  const response = await page.goto("/todo");
+  expect(response?.status()).toBe(404);
+});
+
 test("navbar links go to their pages and mark the current one; the logo goes home", async ({ page, isMobile }) => {
   await page.goto("/about");
   for (const { label, href } of navLinks) {
