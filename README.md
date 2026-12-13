@@ -1,6 +1,6 @@
 # NeuroQ
 
-NeuroQ classifies brain tumour MRI scans into 15 classes, right in your browser.
+Tools for noticing sooner. NeuroQ is a set of tools that run in your browser, made in the hope that fewer brain tumors go undetected. The first one sorts brain MRI scans into 15 classes.
 
 ## Mission Statement
 
@@ -10,7 +10,7 @@ Brain tumor and its misdiagnosis is unfortunately an issue that has deeply affec
 
 With our effort at creating machine learning models to detect brain tumors at earlier stages, we hope to someday save the tears and heartache that misdiagnosis can bring to families. We believe that with the power of AI, we can make a significant impact in the field of medical diagnostics. Our model leverages advanced neural networks, particularly convolutional neural networks (CNNs), to analyze MRI scans and identify potential brain tumors with high accuracy.
 
-We plan on extending our models to other Python ML libraries or even C++ in the future!
+The MRI Scan Classifier is the first of three models we have planned. A Symptom Checker and a CT Scan Classifier come next.
 
 These models are for learning and reference only. They cannot diagnose or rule out a brain tumor. If you have concerns about your health or about a scan, talk to a doctor. Your images are never uploaded: all the analysis runs in your browser, on your own device.
 
@@ -19,15 +19,20 @@ These models are for learning and reference only. They cannot diagnose or rule o
 [1. Goals](#goals)  
 [2. Features](#features)   
 [3. Development](#development)  
-[4. TensorFlow](#tensorflow)  
+[4. MRI Scan Classifier](#mri)  
 [4-1. Results](#results)  
-[5. PyTorch](#pytorch)  
-[6. FastAI](#fastai)
+[5. Symptom Checker](#symptoms)  
+[6. CT Scan Classifier](#ct)  
+[7. Data](#data)
 
 ## <div id="goals">1. Goals</span>
-The results of our work have been promising. Our model has shown high accuracy in detecting brain tumors in MRI scans, and we continue to refine it to improve its performance further. We have also made our model interactive, allowing users to input their MRI scans and receive a diagnosis. This feature makes our tool accessible to a broader audience and empowers patients and physicians with a powerful diagnostic aid.
+Our goal is to build tools that help people notice brain tumors sooner, with the hope that fewer of them go undetected. We started with our MRI Scan Classifier, which sorts brain MRI scans into 15 classes and is already live on our website. We have made it interactive, so anyone can try it with their own scan, and everything runs in the browser so your images never leave your device.
 
-It's still too early to tell, but our ultimate goal is to integrate our model into the healthcare system, where it can be used as a supplementary tool for radiologists and medical professionals. We dare to picture a future where our technology can assist in early detection, leading to timely treatment and improved outcomes for patients.
+We are not stopping there! Next, we plan on building a Symptom Checker that estimates how likely a brain tumor is from a list of symptoms, and a CT Scan Classifier that reads CT scans the way our current model reads MRI scans.
+
+Please keep in mind that these tools are only for reference and cannot diagnose a brain tumor.
+
+It's still too early to tell, but our ultimate goal is to integrate our models into the healthcare system, where they can be used as a supplementary tool for radiologists and medical professionals. We dare to picture a future where our technology can assist in early detection, leading to timely treatment and improved outcomes for patients.
 
 We are incredibly proud of what we have accomplished so far, but we know that this is just the beginning. There is still much work to be done, and we are committed to continuing our research and development in this field. Our dream is to contribute to the fight against brain tumors and make a lasting impact on the lives of those affected by this devastating condition.
 
@@ -41,7 +46,14 @@ There is an overlay that pops up when you hover over functions in the code secti
 
 ### Prediction Board</span>
 <img width="250" src="public/Prediction_tensorboard.PNG" alt="Prediction tensorboard">
-A prediction bar graph shows up after the analysis of each image! This is a tensorboard-like feature that lets the user visualize the model and it also adds to the interactivity!
+After each analysis the top three predictions show up with confidence bars, and a bar graph of all 15 classes opens on demand. This is a tensorboard-like feature that lets the user visualize the model and it also adds to the interactivity!
+
+### More in the scan tool</span>
+- **Private by design:** the model runs entirely in your browser, and your images are never uploaded.
+- **Kept on your device:** the model (about 54 MB) downloads once and is reused on later visits.
+- **Cited descriptions:** each predicted tumor type comes with a short description and a link to its source.
+- **Heatmap:** an optional overlay shows which parts of the scan influenced the prediction the most.
+- **A high score is not a diagnosis:** when an uploaded scan scores high for a tumor class, a note suggests talking to a doctor and links to nearby hospitals on Google Maps.
 </span>
 
 ## <div id="development">3. Development</span>
@@ -49,7 +61,10 @@ A prediction bar graph shows up after the analysis of each image! This is a tens
 We chose to start with TensorFlow first because it's the machine learning library that we are both most familiar with. We decided to use transfer learning of pretrained models after consulting Dr. Roberto Bonelli (Lowy Medical) about it. It turned out to be a great choice because we saved a lot of time and resources while training our models using Google Colab and Kaggle.
 
 </span>
-## <div id="tensorflow">4. TensorFlow</span>
+## <div id="mri">4. MRI Scan Classifier</span>
+The MRI Scan Classifier is built with TensorFlow and runs in the browser through TensorFlow.js.
+
+
 ### Why EfficientNet?
 Initially, we were thinking about using the newly updated ResNet50, but ultimately decided to use the EfficientNet model because it was lighter weight and much faster while training. Since we were only starting with a prototype, we judged that it would be sufficent for now. You can check out our source code in the "Code" section! But here are the results to our model.
 
@@ -69,13 +84,13 @@ The results show a very good model fit as there are only 4 test images incorrect
 
 <img width="400" src="public/CM.PNG" alt="Confusion matrix"><img width="400" src="public/Recall_F1.PNG" alt="Confusion matrix">
 
-## <div id="pytorch">5. PyTorch</span>
-COMING SOON
+## <div id="symptoms">5. Symptom Checker</span>
+PLANNED: a model that estimates how likely a brain tumor is from a list of symptoms.
 </span>
 
-## <div id="fastai">6. FastAI</span>
-COMING SOON
+## <div id="ct">6. CT Scan Classifier</span>
+PLANNED: a model that reads CT scans the way the MRI model reads MRI scans.
 </span>
 
-## Data
+## <div id="data">7. Data</span>
 The model was trained on the [Brain Tumor MRI Images 44 Classes](https://www.kaggle.com/datasets/fernando2rad/brain-tumor-mri-images-44c) dataset by Fernando Feltrin on Kaggle, shared under the [Community Data License Agreement - Sharing, Version 1.0](https://cdla.dev/sharing-1-0/).

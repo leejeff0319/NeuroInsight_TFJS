@@ -52,5 +52,14 @@
         "detail": "CT is often the first scan a patient gets, so a CT model could be useful earlier than an MRI one. Needs a labelled CT dataset with a licence we can use."
       }
     ]
+  },
+  {
+    "title": "Site",
+    "items": [
+      {
+        "text": "Search engine optimization (SEO)",
+        "detail": "Sitemap, robots file, structured data, and a check of how the site shows up in search results."
+      }
+    ]
   }
 ]
